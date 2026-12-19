@@ -3,7 +3,7 @@
  *
  * The official manager (me.weishu.kernelsu) ships its own ksud next to its
  * APK, so the kernel module that gets loaded always matches the installed
- * manager. This mirrors the lookup in native/timer.c's ksu_stage.sh. */
+ * manager. */
 #ifndef KSUD_H
 #define KSUD_H
 

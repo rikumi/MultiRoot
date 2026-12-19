@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <string name="app_name">MultiRoot</string>
+    <string name="app_name">DirtyWrap</string>
 
     <string name="action_load_ksu">加载 KernelSU</string>
     <string name="action_loading_ksu">正在加载 KernelSU… %1$ds</string>
@@ -13,32 +13,19 @@
     <string name="action_copy">复制</string>
     <string name="action_close">关闭</string>
 
-    <string name="summary_reboot">清理驻留进程与 KernelSU</string>
-    <string name="hint_first_run">授权 Shizuku 后点击“执行 Root”，将自动完成准备，并运行所选漏洞以加载 KernelSU。</string>
-    <string name="hint_unsupported">Timer 与 DirtyWrap 均不支持当前内核。</string>
+    <string name="summary_reboot">清除漏洞留下的改动并卸载 KernelSU</string>
+    <string name="hint_first_run">授权 Shizuku 后点击“执行 Root”，将自动完成准备，并运行 DirtyWrap 以加载 KernelSU。</string>
+    <string name="hint_unsupported">DirtyWrap 不支持当前内核。</string>
 
-    <string name="pref_exploit">漏洞</string>
-    <string name="exploit_auto">自动</string>
-    <string name="exploit_timer">Timer</string>
-    <string name="exploit_dirtywrap">DirtyWrap</string>
-    <string name="exploit_unsupported">%1$s（不支持）</string>
-    <string name="exploit_auto_unsupported">没有支持此设备的漏洞</string>
-    <string name="exploit_auto_unknown">连接 Shizuku 后检测支持情况</string>
     <string name="pref_shizuku">Shizuku</string>
     <string name="pref_shizuku_running_bound">运行中 · 已绑定</string>
     <string name="pref_shizuku_running_unbound">运行中 · 未绑定</string>
     <string name="pref_shizuku_start">启动 Shizuku 以继续</string>
-    <string name="pref_prepare">准备</string>
-    <string name="pref_prepare_summary">解压漏洞程序与配置到 /data/local/tmp</string>
-    <string name="pref_diagnose">诊断</string>
-    <string name="pref_diagnose_summary">运行 timer ids 以发现 trace id（安全）</string>
     <string name="pref_log">日志</string>
     <string name="pref_log_summary">打开本次会话日志</string>
 
     <string name="status_jailbreak_title">越狱模式</string>
     <string name="status_jailbreak_summary">KernelSU 已加载 · su 运行于 u:r:ksu:s0 · 重启后失效</string>
-    <string name="status_root_title">Root Shell</string>
-    <string name="status_root_summary">uid=0 · u:r:shell:s0 · 重启后失效</string>
     <string name="status_ready_title">就绪</string>
     <string name="status_ready_summary">Shizuku 已连接 · 尚未获取 Root</string>
     <string name="status_not_connected_title">未连接</string>
@@ -54,12 +41,8 @@
     <string name="info_seccomp">Seccomp</string>
     <string name="info_kernelsu_active">越狱模式 (u:r:ksu:s0)</string>
 
-    <string name="dialog_root_title">获取 Root Shell？</string>
-    <string name="dialog_root_message">运行一次 CVE-2026-98260 并保持一个 uid=0 的 shell 打开。\n\n- 尝试失败后进程会驻留，直到重启\n- Root 在重启后消失\n- 运行期间请勿使用设备</string>
-    <string name="dialog_ksu_title">加载 KernelSU？</string>
-    <string name="dialog_ksu_message">通过伪造凭据延迟加载 ksud。\n\n- 成功后 su 运行于 u:r:ksu:s0\n- 父进程会驻留；重启以清理\n- 运行期间请勿使用设备</string>
     <string name="dialog_reboot_title">重启设备？</string>
-    <string name="dialog_reboot_message">这是清理驻留进程的唯一方式。</string>
+    <string name="dialog_reboot_message">这是清理失败尝试的唯一方式。</string>
 
     <string name="toast_start_shizuku_first">请先启动 Shizuku</string>
     <string name="toast_connecting">正在连接 Shizuku…</string>
@@ -71,9 +54,7 @@
     <string name="toast_reboot_failed">重启失败：%1$s</string>
     <string name="toast_shizuku_not_installed">未安装 Shizuku</string>
     <string name="toast_shizuku_launch_failed">启动 Shizuku 失败</string>
-    <string name="log_root_shell">正在获取 Root Shell…</string>
-    <string name="log_timer">正在运行 Timer（CVE-2026-98260）…</string>
     <string name="log_dirtywrap">正在运行 DirtyWrap（CVE-2026-145930）…</string>
-    <string name="toast_exploit_unsupported">该漏洞不支持此设备</string>
+    <string name="toast_exploit_unsupported">DirtyWrap 不支持此设备</string>
     <string name="action_reboot_retry">重启设备以重试</string>
 </resources>

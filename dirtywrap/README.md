@@ -1,4 +1,4 @@
-# DirtyWrap backend (CVE-2026-145930)
+# DirtyWrap (CVE-2026-145930)
 
 Vendored from [HoneyWhiteCloud/DirtyWrap-Android](https://github.com/HoneyWhiteCloud/DirtyWrap-Android)
 (commit `bd601e7`, 2026-12-18), **GPL-2.0** (see `LICENSE`, inherited from
@@ -33,8 +33,7 @@ android15-6.6) are built but **untested on hardware upstream**.
   SukiSU `ksud` with `--package-name com.sukisu.nova`. It locates the installed
   official KernelSU manager's own ksud
   (`/data/app/*/me.weishu.kernelsu*/lib/arm64/libksud.so`, then
-  `/data/local/tmp/ksud`, `/data/adb/ksu/bin/ksud`; the same lookup as
-  `native/timer.c`) and runs `late-load --kmi <kmi> --allow-shell
+  `/data/local/tmp/ksud`, `/data/adb/ksu/bin/ksud`) and runs `late-load --kmi <kmi> --allow-shell
   --package-name me.weishu.kernelsu`. The 8.7 MB ksud blob is gone, which is
   why the binary is about 1.4 MB instead of 13 MB.
 - **A verdict the app can read.** `bootstrap` waits for `kernelsu` to appear in

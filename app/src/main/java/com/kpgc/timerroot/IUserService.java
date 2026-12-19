@@ -17,30 +17,6 @@ public interface IUserService extends android.os.IInterface
     {
       return null;
     }
-    @Override public java.lang.String run(java.lang.String args) throws android.os.RemoteException
-    {
-      return null;
-    }
-    @Override public java.lang.String runDetached(java.lang.String args) throws android.os.RemoteException
-    {
-      return null;
-    }
-    @Override public java.lang.String readLog() throws android.os.RemoteException
-    {
-      return null;
-    }
-    @Override public java.lang.String openRoot() throws android.os.RemoteException
-    {
-      return null;
-    }
-    @Override public java.lang.String execRoot(java.lang.String cmd) throws android.os.RemoteException
-    {
-      return null;
-    }
-    @Override public java.lang.String closeRoot() throws android.os.RemoteException
-    {
-      return null;
-    }
     @Override public java.lang.String info() throws android.os.RemoteException
     {
       return null;
@@ -69,7 +45,8 @@ public interface IUserService extends android.os.IInterface
   /** Local-side IPC implementation stub class. */
   public static abstract class Stub extends android.os.Binder implements com.kpgc.timerroot.IUserService
   {
-    /** Construct the stub at attach it to the interface. */
+    /** Construct the stub and attach it to the interface. */
+    @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
@@ -99,13 +76,9 @@ public interface IUserService extends android.os.IInterface
       if (code >= android.os.IBinder.FIRST_CALL_TRANSACTION && code <= android.os.IBinder.LAST_CALL_TRANSACTION) {
         data.enforceInterface(descriptor);
       }
-      switch (code)
-      {
-        case INTERFACE_TRANSACTION:
-        {
-          reply.writeString(descriptor);
-          return true;
-        }
+      if (code == INTERFACE_TRANSACTION) {
+        reply.writeString(descriptor);
+        return true;
       }
       switch (code)
       {
@@ -126,54 +99,6 @@ public interface IUserService extends android.os.IInterface
           java.lang.String _arg0;
           _arg0 = data.readString();
           java.lang.String _result = this.install(_arg0);
-          reply.writeNoException();
-          reply.writeString(_result);
-          break;
-        }
-        case TRANSACTION_run:
-        {
-          java.lang.String _arg0;
-          _arg0 = data.readString();
-          java.lang.String _result = this.run(_arg0);
-          reply.writeNoException();
-          reply.writeString(_result);
-          break;
-        }
-        case TRANSACTION_runDetached:
-        {
-          java.lang.String _arg0;
-          _arg0 = data.readString();
-          java.lang.String _result = this.runDetached(_arg0);
-          reply.writeNoException();
-          reply.writeString(_result);
-          break;
-        }
-        case TRANSACTION_readLog:
-        {
-          java.lang.String _result = this.readLog();
-          reply.writeNoException();
-          reply.writeString(_result);
-          break;
-        }
-        case TRANSACTION_openRoot:
-        {
-          java.lang.String _result = this.openRoot();
-          reply.writeNoException();
-          reply.writeString(_result);
-          break;
-        }
-        case TRANSACTION_execRoot:
-        {
-          java.lang.String _arg0;
-          _arg0 = data.readString();
-          java.lang.String _result = this.execRoot(_arg0);
-          reply.writeNoException();
-          reply.writeString(_result);
-          break;
-        }
-        case TRANSACTION_closeRoot:
-        {
-          java.lang.String _result = this.closeRoot();
           reply.writeNoException();
           reply.writeString(_result);
           break;
@@ -281,111 +206,6 @@ public interface IUserService extends android.os.IInterface
         }
         return _result;
       }
-      @Override public java.lang.String run(java.lang.String args) throws android.os.RemoteException
-      {
-        android.os.Parcel _data = android.os.Parcel.obtain();
-        android.os.Parcel _reply = android.os.Parcel.obtain();
-        java.lang.String _result;
-        try {
-          _data.writeInterfaceToken(DESCRIPTOR);
-          _data.writeString(args);
-          boolean _status = mRemote.transact(Stub.TRANSACTION_run, _data, _reply, 0);
-          _reply.readException();
-          _result = _reply.readString();
-        }
-        finally {
-          _reply.recycle();
-          _data.recycle();
-        }
-        return _result;
-      }
-      @Override public java.lang.String runDetached(java.lang.String args) throws android.os.RemoteException
-      {
-        android.os.Parcel _data = android.os.Parcel.obtain();
-        android.os.Parcel _reply = android.os.Parcel.obtain();
-        java.lang.String _result;
-        try {
-          _data.writeInterfaceToken(DESCRIPTOR);
-          _data.writeString(args);
-          boolean _status = mRemote.transact(Stub.TRANSACTION_runDetached, _data, _reply, 0);
-          _reply.readException();
-          _result = _reply.readString();
-        }
-        finally {
-          _reply.recycle();
-          _data.recycle();
-        }
-        return _result;
-      }
-      @Override public java.lang.String readLog() throws android.os.RemoteException
-      {
-        android.os.Parcel _data = android.os.Parcel.obtain();
-        android.os.Parcel _reply = android.os.Parcel.obtain();
-        java.lang.String _result;
-        try {
-          _data.writeInterfaceToken(DESCRIPTOR);
-          boolean _status = mRemote.transact(Stub.TRANSACTION_readLog, _data, _reply, 0);
-          _reply.readException();
-          _result = _reply.readString();
-        }
-        finally {
-          _reply.recycle();
-          _data.recycle();
-        }
-        return _result;
-      }
-      @Override public java.lang.String openRoot() throws android.os.RemoteException
-      {
-        android.os.Parcel _data = android.os.Parcel.obtain();
-        android.os.Parcel _reply = android.os.Parcel.obtain();
-        java.lang.String _result;
-        try {
-          _data.writeInterfaceToken(DESCRIPTOR);
-          boolean _status = mRemote.transact(Stub.TRANSACTION_openRoot, _data, _reply, 0);
-          _reply.readException();
-          _result = _reply.readString();
-        }
-        finally {
-          _reply.recycle();
-          _data.recycle();
-        }
-        return _result;
-      }
-      @Override public java.lang.String execRoot(java.lang.String cmd) throws android.os.RemoteException
-      {
-        android.os.Parcel _data = android.os.Parcel.obtain();
-        android.os.Parcel _reply = android.os.Parcel.obtain();
-        java.lang.String _result;
-        try {
-          _data.writeInterfaceToken(DESCRIPTOR);
-          _data.writeString(cmd);
-          boolean _status = mRemote.transact(Stub.TRANSACTION_execRoot, _data, _reply, 0);
-          _reply.readException();
-          _result = _reply.readString();
-        }
-        finally {
-          _reply.recycle();
-          _data.recycle();
-        }
-        return _result;
-      }
-      @Override public java.lang.String closeRoot() throws android.os.RemoteException
-      {
-        android.os.Parcel _data = android.os.Parcel.obtain();
-        android.os.Parcel _reply = android.os.Parcel.obtain();
-        java.lang.String _result;
-        try {
-          _data.writeInterfaceToken(DESCRIPTOR);
-          boolean _status = mRemote.transact(Stub.TRANSACTION_closeRoot, _data, _reply, 0);
-          _reply.readException();
-          _result = _reply.readString();
-        }
-        finally {
-          _reply.recycle();
-          _data.recycle();
-        }
-        return _result;
-      }
       @Override public java.lang.String info() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -475,28 +295,17 @@ public interface IUserService extends android.os.IInterface
     static final int TRANSACTION_destroy = (android.os.IBinder.FIRST_CALL_TRANSACTION + 16777114);
     static final int TRANSACTION_exit = (android.os.IBinder.FIRST_CALL_TRANSACTION + 1);
     static final int TRANSACTION_install = (android.os.IBinder.FIRST_CALL_TRANSACTION + 2);
-    static final int TRANSACTION_run = (android.os.IBinder.FIRST_CALL_TRANSACTION + 3);
-    static final int TRANSACTION_runDetached = (android.os.IBinder.FIRST_CALL_TRANSACTION + 4);
-    static final int TRANSACTION_readLog = (android.os.IBinder.FIRST_CALL_TRANSACTION + 5);
-    static final int TRANSACTION_openRoot = (android.os.IBinder.FIRST_CALL_TRANSACTION + 6);
-    static final int TRANSACTION_execRoot = (android.os.IBinder.FIRST_CALL_TRANSACTION + 7);
-    static final int TRANSACTION_closeRoot = (android.os.IBinder.FIRST_CALL_TRANSACTION + 8);
     static final int TRANSACTION_info = (android.os.IBinder.FIRST_CALL_TRANSACTION + 9);
     static final int TRANSACTION_rebootDevice = (android.os.IBinder.FIRST_CALL_TRANSACTION + 10);
     static final int TRANSACTION_runDw = (android.os.IBinder.FIRST_CALL_TRANSACTION + 11);
     static final int TRANSACTION_readDwLog = (android.os.IBinder.FIRST_CALL_TRANSACTION + 12);
     static final int TRANSACTION_dwAlive = (android.os.IBinder.FIRST_CALL_TRANSACTION + 13);
   }
+  /** @hide */
   public static final java.lang.String DESCRIPTOR = "com.kpgc.timerroot.IUserService";
   public void destroy() throws android.os.RemoteException;
   public void exit() throws android.os.RemoteException;
   public java.lang.String install(java.lang.String apkPath) throws android.os.RemoteException;
-  public java.lang.String run(java.lang.String args) throws android.os.RemoteException;
-  public java.lang.String runDetached(java.lang.String args) throws android.os.RemoteException;
-  public java.lang.String readLog() throws android.os.RemoteException;
-  public java.lang.String openRoot() throws android.os.RemoteException;
-  public java.lang.String execRoot(java.lang.String cmd) throws android.os.RemoteException;
-  public java.lang.String closeRoot() throws android.os.RemoteException;
   public java.lang.String info() throws android.os.RemoteException;
   public java.lang.String rebootDevice() throws android.os.RemoteException;
   public java.lang.String runDw() throws android.os.RemoteException;

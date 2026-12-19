@@ -79,7 +79,6 @@ import top.yukonga.miuix.kmp.icon.extended.Close
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
@@ -88,28 +87,22 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
- * Front end for the kernel exploits shipped with the app: CVE-2026-98260
- * (posix CPU timer UAF, `native/timer.c`) and CVE-2026-145930 (DirtyWrap,
- * `dirtywrap/`). Either one ends with KernelSU late-loaded.
+ * Front end for the kernel exploit shipped with the app: CVE-2026-145930
+ * (DirtyWrap, `dirtywrap/`). It ends with KernelSU late-loaded.
  *
- * Neither can run in this process (an app is untrusted_app and cannot
- * read /sys/kernel/tracing), so they run through a Shizuku user service that
- * Shizuku starts as the shell user (uid 2000, u:r:shell:s0).
+ * The chain has to start in the shell domain, so it runs through a Shizuku
+ * user service that Shizuku starts as the shell user (uid 2000,
+ * u:r:shell:s0).
  */
 class MainActivity : ComponentActivity() {
 
-    private val TAG = "MultiRoot"
+    private val TAG = "DirtyWrap"
     private val REQUEST_CODE = 1001
     private val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
-
-    /** Exploit back ends. AUTO picks the first supported one in order. */
-    private enum class Exploit { AUTO, TIMER, DIRTYWRAP }
 
     // Compose-observable state.
     private val service = mutableStateOf<IUserService?>(null)
     private val bound = mutableStateOf(false)
-    private val rootOpen = mutableStateOf(false)
-    private val ksud = mutableStateOf("-")
     private val ksu = mutableStateOf("unknown")
     private val selinux = mutableStateOf("-")
     private val seccomp = mutableStateOf("-")
@@ -119,11 +112,9 @@ class MainActivity : ComponentActivity() {
     private val loadingKsu = mutableStateOf(false)
     private val logSheetVisible = mutableStateOf(false)
     private val logLines = mutableStateListOf<String>()
-    private val exploit = mutableStateOf(Exploit.AUTO)
-    private val timerReady = mutableStateOf(false)
     private val dwReady = mutableStateOf(false)
-    // Whether timerReady / dwReady describe this device; they only do once the
-    // binaries and confs are installed and info() has reported.
+    // Whether dwReady describes this device; it only does once the binary is
+    // installed and info() has reported.
     private val supportKnown = mutableStateOf(false)
 
     // Set once install() succeeded for the bound service, so that refreshes
@@ -150,17 +141,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        exploit.value = getPreferences(Context.MODE_PRIVATE).getString("exploit", null)
-            ?.let { saved -> Exploit.entries.firstOrNull { it.name == saved } } ?: Exploit.AUTO
         Log.i(TAG, "onCreate")
         setContent {
             MiuixTheme(
                 colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
             ) {
-                MultiRootApp()
+                DirtyWrapApp()
             }
         }
-        addLog("MultiRoot ready")
+        addLog("DirtyWrap ready")
         refreshDetails()
         if (safePing() && safePermission() == 0) bindService()
     }
@@ -173,7 +162,7 @@ class MainActivity : ComponentActivity() {
     // -------------------------------------------------------------- UI
 
     @Composable
-    private fun MultiRootApp() {
+    private fun DirtyWrapApp() {
         val scrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -213,7 +202,6 @@ class MainActivity : ComponentActivity() {
             }
             item(key = "tools") {
                 Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    ExploitPreference()
                     ArrowPreference(
                         title = stringResource(R.string.pref_shizuku),
                         summary = if (shizukuRunning.value) {
@@ -225,14 +213,6 @@ class MainActivity : ComponentActivity() {
                             stringResource(R.string.pref_shizuku_start)
                         },
                         onClick = ::showShizuku,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.pref_diagnose),
-                        summary = stringResource(R.string.pref_diagnose_summary),
-                        onClick = {
-                            logSheetVisible.value = true
-                            if (!loadingKsu.value) run("ids", "ids")
-                        },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.pref_log),
@@ -258,13 +238,8 @@ class MainActivity : ComponentActivity() {
             item(key = "hint") {
                 Text(
                     text = stringResource(
-                        when {
-                            // With Auto the hint names both; a forced choice
-                            // is spelled out in the dropdown already.
-                            !supportKnown.value || activeExploit() != null -> R.string.hint_first_run
-                            exploit.value == Exploit.AUTO -> R.string.hint_unsupported
-                            else -> R.string.toast_exploit_unsupported
-                        }
+                        if (!supportKnown.value || dwReady.value) R.string.hint_first_run
+                        else R.string.hint_unsupported
                     ),
                     fontSize = 12.sp,
                     color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.55f),
@@ -272,52 +247,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-    }
-
-    /** Which exploit to run, as chosen in the dropdown; null when the choice
-     *  cannot run on this device. */
-    private fun activeExploit(): Exploit? = when (exploit.value) {
-        Exploit.TIMER -> if (timerReady.value) Exploit.TIMER else null
-        Exploit.DIRTYWRAP -> if (dwReady.value) Exploit.DIRTYWRAP else null
-        // Timer needs a conf for the exact kernel build, so when there is one
-        // it is the validated path for this device.
-        Exploit.AUTO -> when {
-            timerReady.value -> Exploit.TIMER
-            dwReady.value -> Exploit.DIRTYWRAP
-            else -> null
-        }
-    }
-
-    @Composable
-    private fun ExploitPreference() {
-        // An exploit whose support is still unknown is listed without a verdict.
-        @Composable
-        fun entry(name: String, ready: Boolean) =
-            if (supportKnown.value && !ready) stringResource(R.string.exploit_unsupported, name) else name
-        val timer = stringResource(R.string.exploit_timer)
-        val dirtywrap = stringResource(R.string.exploit_dirtywrap)
-        OverlayDropdownPreference(
-            items = listOf(
-                stringResource(R.string.exploit_auto),
-                entry(timer, timerReady.value),
-                entry(dirtywrap, dwReady.value),
-            ),
-            selectedIndex = exploit.value.ordinal,
-            title = stringResource(R.string.pref_exploit),
-            summary = if (exploit.value != Exploit.AUTO) null else when (val active = activeExploit()) {
-                Exploit.TIMER -> timer
-                Exploit.DIRTYWRAP -> dirtywrap
-                else -> stringResource(
-                    if (supportKnown.value) R.string.exploit_auto_unsupported else R.string.exploit_auto_unknown
-                )
-            },
-            onSelectedIndexChange = { index ->
-                exploit.value = Exploit.entries[index]
-                getPreferences(Context.MODE_PRIVATE).edit()
-                    .putString("exploit", exploit.value.name)
-                    .apply()
-            },
-        )
     }
 
     @Composable
@@ -415,7 +344,7 @@ class MainActivity : ComponentActivity() {
             text = if (loadingKsu.value) stringResource(R.string.action_running)
             else stringResource(R.string.action_get_root),
             enabled = !loadingKsu.value && !rootFailed.value
-                && !(supportKnown.value && activeExploit() == null),
+                && !(supportKnown.value && !dwReady.value),
             colors = ButtonDefaults.textButtonColorsPrimary(),
             onClick = ::runRoot,
             modifier = Modifier.fillMaxWidth(),
@@ -544,11 +473,6 @@ class MainActivity : ComponentActivity() {
                 stringResource(R.string.status_jailbreak_title),
                 stringResource(R.string.status_jailbreak_summary),
             )
-            rootOpen.value -> StatusState(
-                StatusKind.OK,
-                stringResource(R.string.status_root_title),
-                stringResource(R.string.status_root_summary),
-            )
             shizukuRunning.value && bound.value -> StatusState(
                 StatusKind.WARN,
                 stringResource(R.string.status_ready_title),
@@ -573,8 +497,8 @@ class MainActivity : ComponentActivity() {
         val s = service.value ?: return
         Thread {
             try {
-                // Which exploits this device can use is decided by the confs
-                // and binaries on disk, so they have to be in place first.
+                // Which exploits this device can use is decided by the binary
+                // on disk, so it has to be in place first.
                 if (!prepared) prepared = s.install(packageCodePath).startsWith("installed ")
                 parseInfo(s.info())
             } catch (t: Throwable) {
@@ -593,12 +517,7 @@ class MainActivity : ComponentActivity() {
             when (key) {
                 "selinux" -> selinux.value = value
                 "seccomp" -> seccomp.value = value
-                "ksud" -> ksud.value = value
                 "ksu" -> ksu.value = value
-                "timer" -> {
-                    timerReady.value = value == "ready"
-                    support = true
-                }
                 "dw" -> {
                     dwReady.value = value == "ready"
                     support = true
@@ -731,15 +650,14 @@ class MainActivity : ComponentActivity() {
                 check(prepared.startsWith("installed ")) { prepared }
                 this.prepared = true
                 parseInfo(s.info())
-                val target = activeExploit()
-                if (target == null) {
+                if (!dwReady.value) {
                     // Nothing was run, so there is nothing to clean up by rebooting.
                     addLog(getString(R.string.toast_exploit_unsupported))
                     toast(getString(R.string.toast_exploit_unsupported))
                     return@Thread
                 }
-                addLog(getString(if (target == Exploit.DIRTYWRAP) R.string.log_dirtywrap else R.string.log_timer))
-                if (target == Exploit.DIRTYWRAP) runDirtywrap(s) else runTimer(s)
+                addLog(getString(R.string.log_dirtywrap))
+                runDirtywrap(s)
             } catch (t: Throwable) {
                 addLog("Root failed: $t")
                 runOnUiThread {
@@ -754,20 +672,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }.start()
-    }
-
-    /** Timer: a uid-0 shell through the UAF, then ksud late-loaded from it. */
-    private fun runTimer(s: IUserService) {
-        if (!rootOpen.value) {
-            val out = waitingStage(getString(R.string.log_root_shell), { s.readLog() }) { s.openRoot() }
-            addLog(out)
-            // The service reports "started" even when no uid=0 was observed.
-            fatalMarker(out)?.let { error("$it; reboot before retrying") }
-            check(out.contains("uid=0(root)")) { "Root shell did not report uid=0" }
-            runOnUiThread { rootOpen.value = true }
-        }
-        if (ksu.value != "active") runKsu(s)
-        else addLog(getString(R.string.toast_ksu_loaded))
     }
 
     /** A failure that ran nothing and left nothing behind, so retrying needs
@@ -850,48 +754,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Log markers that prove the exploit cannot succeed.  It exits (or the
-     * stage script ends) right after printing one of these, so waiting for a
-     * success marker such as uid=0(root) or KSU_LOADED is pointless: report
-     * the failure and stop instead of polling until the timeout.
-     */
-    private fun fatalMarker(text: String): String? = when {
-        text.contains("base calibration failed") -> "Base calibration failed"
-        text.contains("page event ids not found") -> "Tracefs page events not found"
-        text.contains("cred leak failed") -> "Cred leak failed"
-        text.contains("ksud missing") -> "ksud not found on device"
-        text.contains("KSU_MISSING") -> "KernelSU module not loaded"
-        else -> null
-    }
-
-    private fun runKsu(s: IUserService) {
-        var previous = ""
-        fun appendOutput(output: String): Boolean {
-            if (output == previous) return false
-            val delta = if (output.startsWith(previous)) output.substring(previous.length) else output
-            previous = output
-            if (delta.isNotBlank()) addLog(delta.trimEnd())
-            return delta.isNotBlank()
-        }
-        appendOutput(waitingStage(getString(R.string.action_load_ksu)) { s.runDetached("fake") })
-        val start = SystemClock.elapsedRealtime()
-        while (SystemClock.elapsedRealtime() - start < 90000) {
-            val tail = s.readLog()
-            appendOutput(tail)
-            if (tail.contains("KSU_LOADED")) {
-                parseInfo(s.info())
-                addLog(getString(R.string.toast_ksu_loaded))
-                return
-            }
-            check(!tail.contains("selinux write failed")) { "SELinux stage failed; reboot before retrying" }
-            check(!tail.contains("parking without reap")) { "Process parked before loading ksud; reboot before retrying" }
-            fatalMarker(tail)?.let { error("$it; reboot before retrying") }
-            Thread.sleep(1000)
-        }
-        error("KernelSU timed out after 90s; reboot before retrying")
-    }
-
     private fun confirmReboot() {
         android.app.AlertDialog.Builder(this)
             .setTitle(getString(R.string.dialog_reboot_title))
@@ -915,21 +777,6 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
-    private fun run(label: String, args: String) {
-        val s = service.value
-        if (s == null) {
-            addLog("bind the service first")
-            return
-        }
-        Thread {
-            try {
-                addLog("[$label]\n" + s.run(args))
-            } catch (t: Throwable) {
-                addLog("[$label] failed: $t")
-            }
-        }.start()
-    }
-
     // -------------------------------------------------------------- plumbing
 
     private fun bindService() {
@@ -945,14 +792,14 @@ class MainActivity : ComponentActivity() {
         Shizuku.UserServiceArgs(
             ComponentName(packageName, UserService::class.java.name),
         ).daemon(false)
-            .processNameSuffix("timer")
+            .processNameSuffix("dirtywrap")
             .debuggable(false)
             .version(7)
 
     private fun copyLog() {
         try {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("MultiRoot", logLines.joinToString("\n")))
+            cm.setPrimaryClip(ClipData.newPlainText("DirtyWrap", logLines.joinToString("\n")))
             addLog("log copied")
         } catch (t: Throwable) {
             addLog("copy failed: $t")

@@ -1,5 +1,5 @@
-# DirtyWrap-Android (CVE-2026-145930) build for MultiRoot: Android NDK r28c,
-# aarch64 static.
+# DirtyWrap-Android (CVE-2026-145930) build for the DirtyWrap app: Android NDK
+# r28c, aarch64 static.
 #
 #   make -C dirtywrap            # build `dirtywrap/dirtywrap` from src/ + files/
 #   make -C dirtywrap install    # also copy it to app/src/main/assets/dirtywrap
@@ -27,8 +27,8 @@ OUT := dirtywrap
 ASSET := ../app/src/main/assets/dirtywrap
 
 CFLAGS := -O2 -static -fno-stack-protector -fomit-frame-pointer -I.
-# --strip-debug only drops non-loaded sections; like native/timer, the binary
-# goes into the APK, so the debug info is not worth its size there.
+# --strip-debug only drops non-loaded sections; the binary goes into the APK,
+# so the debug info is not worth its size there.
 LDFLAGS := -Wl,-z,max-page-size=16384 -Wl,--strip-debug
 
 STAGED := exp_dw.c elf_parser.c libcxx.S include.inc ksud.h dw_netd_root_full.c

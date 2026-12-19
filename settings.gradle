@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MultiRoot"
+rootProject.name = "DirtyWrap"
 include ':app'
