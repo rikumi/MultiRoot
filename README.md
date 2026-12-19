@@ -1,5 +1,6 @@
 # MultiRoot
-<img width="360" src="https://github.com/user-attachments/assets/22767c69-ab6d-4b14-b8ab-add3447c3ef2" />
+
+<img width="1216" height="2640" alt="1539" src="https://github.com/user-attachments/assets/5e8e7e71-883e-48cb-94e1-5750670e6c1e" />
 
 Android front end for two kernel exploits. Either one ends with **KernelSU**
 late-loaded (`u:r:ksu:s0`), and the app picks whichever one the device supports:
