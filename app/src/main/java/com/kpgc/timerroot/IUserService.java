@@ -25,7 +25,7 @@ public interface IUserService extends android.os.IInterface
     {
       return null;
     }
-    @Override public java.lang.String runDw() throws android.os.RemoteException
+    @Override public java.lang.String runDw(java.lang.String managerPackage, java.lang.String managerLib) throws android.os.RemoteException
     {
       return null;
     }
@@ -119,7 +119,11 @@ public interface IUserService extends android.os.IInterface
         }
         case TRANSACTION_runDw:
         {
-          java.lang.String _result = this.runDw();
+          java.lang.String _arg0;
+          _arg0 = data.readString();
+          java.lang.String _arg1;
+          _arg1 = data.readString();
+          java.lang.String _result = this.runDw(_arg0, _arg1);
           reply.writeNoException();
           reply.writeString(_result);
           break;
@@ -240,13 +244,15 @@ public interface IUserService extends android.os.IInterface
         }
         return _result;
       }
-      @Override public java.lang.String runDw() throws android.os.RemoteException
+      @Override public java.lang.String runDw(java.lang.String managerPackage, java.lang.String managerLib) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
         android.os.Parcel _reply = android.os.Parcel.obtain();
         java.lang.String _result;
         try {
           _data.writeInterfaceToken(DESCRIPTOR);
+          _data.writeString(managerPackage);
+          _data.writeString(managerLib);
           boolean _status = mRemote.transact(Stub.TRANSACTION_runDw, _data, _reply, 0);
           _reply.readException();
           _result = _reply.readString();
@@ -308,7 +314,7 @@ public interface IUserService extends android.os.IInterface
   public java.lang.String install(java.lang.String apkPath) throws android.os.RemoteException;
   public java.lang.String info() throws android.os.RemoteException;
   public java.lang.String rebootDevice() throws android.os.RemoteException;
-  public java.lang.String runDw() throws android.os.RemoteException;
+  public java.lang.String runDw(java.lang.String managerPackage, java.lang.String managerLib) throws android.os.RemoteException;
   public java.lang.String readDwLog() throws android.os.RemoteException;
   public boolean dwAlive() throws android.os.RemoteException;
 }

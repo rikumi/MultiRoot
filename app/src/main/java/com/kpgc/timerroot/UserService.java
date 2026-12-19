@@ -91,11 +91,20 @@ public class UserService extends IUserService.Stub {
     /** Starts the DirtyWrap chain detached, so that it survives this process
      *  and keeps a log file. */
     @Override
-    public String runDw() {
+    public String runDw(String managerPackage, String managerLib) {
         try {
+            // The front end validates these, but this call crosses a process
+            // boundary, so allow only characters safe inside a shell command.
+            if (managerPackage == null || !managerPackage.matches("[A-Za-z0-9._]+"))
+                managerPackage = "";
+            if (managerLib == null || !managerLib.matches("[A-Za-z0-9._-]+"))
+                managerLib = "";
             try (FileOutputStream ignored = new FileOutputStream(DW_LOG)) { }
-            String cmd = "cd /data/local/tmp && setsid " + DW_BIN + " ksu >" + DW_LOG
-                    + " 2>&1 </dev/null &";
+            String args = managerPackage.isEmpty() ? "" : " " + managerPackage;
+            if (!managerLib.isEmpty())
+                args += " " + managerLib;
+            String cmd = "cd /data/local/tmp && setsid " + DW_BIN + " ksu" + args
+                    + " >" + DW_LOG + " 2>&1 </dev/null &";
             Runtime.getRuntime().exec(new String[]{"/system/bin/sh", "-c", cmd});
             Thread.sleep(2000);
             return readDwLog();

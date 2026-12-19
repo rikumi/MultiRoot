@@ -9,13 +9,22 @@
     <string name="action_run">运行</string>
     <string name="action_cancel">取消</string>
     <string name="action_get_root">执行 Root</string>
+    <string name="action_rooted">已获取 Root</string>
     <string name="action_running">运行中…</string>
     <string name="action_copy">复制</string>
     <string name="action_close">关闭</string>
 
-    <string name="summary_reboot">清除漏洞留下的改动并卸载 KernelSU</string>
+    <string name="summary_reboot">清除漏洞留下的改动，KernelSU 重启后失效</string>
     <string name="hint_first_run">授权 Shizuku 后点击“执行 Root”，将自动完成准备，并运行 DirtyWrap 以加载 KernelSU。</string>
     <string name="hint_unsupported">DirtyWrap 不支持当前内核。</string>
+
+    <string name="pref_manager">Root 管理器</string>
+    <string name="pref_manager_auto">自动选择（KernelSU / SukiSU Ultra / SukiSU Nova）</string>
+    <string name="pref_manager_selected">已选择：%1$s</string>
+    <string name="toast_manager_none">未安装受支持的 Root 管理器</string>
+    <string name="toast_manager_no_ksud">该应用不包含 ksud，无法选择</string>
+    <string name="toast_manager_auto">已恢复自动选择</string>
+    <string name="toast_manager_selected">已选择：%1$s</string>
 
     <string name="pref_shizuku">Shizuku</string>
     <string name="pref_shizuku_running_bound">运行中 · 已绑定</string>

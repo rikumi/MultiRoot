@@ -81,7 +81,9 @@ committed modules are used as-is.
 
 ```sh
 dirtywrap check              # read-only: can this device attempt the chain?
-dirtywrap ksu                # stage 1 + KernelSU + SELinux enforcing (what the app runs)
+dirtywrap ksu [package] [lib] # stage 1 + late-load + SELinux enforcing (what the app runs)
+                             # package/lib select the manager and its ksud library;
+                             # omitted = auto-detect among the three supported managers
 dirtywrap full               # upstream flow: stage 0 + stage 1 + interactive root shell
 dirtywrap setup | shell "cmd" | restore
 ```

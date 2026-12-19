@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.SystemClock
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -100,6 +101,12 @@ class MainActivity : ComponentActivity() {
     private val REQUEST_CODE = 1001
     private val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
+    companion object {
+        private const val PREFS = "manager"
+        private const val PREF_PACKAGE = "package"
+        private const val PREF_LIB = "lib"
+    }
+
     // Compose-observable state.
     private val service = mutableStateOf<IUserService?>(null)
     private val bound = mutableStateOf(false)
@@ -116,6 +123,9 @@ class MainActivity : ComponentActivity() {
     // Whether dwReady describes this device; it only does once the binary is
     // installed and info() has reported.
     private val supportKnown = mutableStateOf(false)
+    // Selected root manager; empty means auto-detect in the exploit binary.
+    private val managerPackage = mutableStateOf("")
+    private val managerLib = mutableStateOf("")
 
     // Set once install() succeeded for the bound service, so that refreshes
     // do not extract the APK again.
@@ -142,6 +152,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.i(TAG, "onCreate")
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        managerPackage.value = prefs.getString(PREF_PACKAGE, "") ?: ""
+        managerLib.value = prefs.getString(PREF_LIB, "") ?: ""
         setContent {
             MiuixTheme(
                 colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
@@ -202,6 +215,11 @@ class MainActivity : ComponentActivity() {
             }
             item(key = "tools") {
                 Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    ArrowPreference(
+                        title = stringResource(R.string.pref_manager),
+                        summary = managerSummary(),
+                        onClick = ::showManagerPicker,
+                    )
                     ArrowPreference(
                         title = stringResource(R.string.pref_shizuku),
                         summary = if (shizukuRunning.value) {
@@ -341,9 +359,11 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun RunButton() {
         TextButton(
-            text = if (loadingKsu.value) stringResource(R.string.action_running)
+            text = if (ksu.value == "active") stringResource(R.string.action_rooted)
+            else if (loadingKsu.value) stringResource(R.string.action_running)
             else stringResource(R.string.action_get_root),
             enabled = !loadingKsu.value && !rootFailed.value
+                && ksu.value != "active"
                 && !(supportKnown.value && !dwReady.value),
             colors = ButtonDefaults.textButtonColorsPrimary(),
             onClick = ::runRoot,
@@ -602,6 +622,118 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @Composable
+    private fun managerSummary(): String {
+        if (managerPackage.value.isEmpty()) return stringResource(R.string.pref_manager_auto)
+        return stringResource(R.string.pref_manager_selected, appLabel(managerPackage.value))
+    }
+
+    private fun appLabel(pkg: String): String = try {
+        packageManager.getApplicationInfo(pkg, 0).loadLabel(packageManager).toString()
+    } catch (t: Throwable) {
+        pkg
+    }
+
+    private fun saveManager(pkg: String, lib: String) {
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(PREF_PACKAGE, pkg)
+            .putString(PREF_LIB, lib)
+            .apply()
+    }
+
+    /** Pick any installed app; ksud is verified inside it before the choice
+     *  is accepted. */
+    private fun showManagerPicker() {
+        val installed = try {
+            packageManager.getInstalledPackages(0).map { info ->
+                val label = info.applicationInfo?.loadLabel(packageManager)?.toString()
+                    ?: info.packageName
+                info.packageName to label
+            }
+        } catch (t: Throwable) {
+            emptyList()
+        }.sortedBy { it.second.lowercase() }
+        if (installed.isEmpty()) {
+            toast(getString(R.string.toast_manager_none))
+            return
+        }
+        val labels = mutableListOf(getString(R.string.pref_manager_auto))
+        val packages = mutableListOf("")
+        for ((pkg, label) in installed) {
+            labels.add("$label  ($pkg)")
+            packages.add(pkg)
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.pref_manager)
+            .setItems(labels.toTypedArray()) { _, which ->
+                val pkg = packages[which]
+                if (pkg.isEmpty()) {
+                    saveManager("", "")
+                    managerPackage.value = ""
+                    managerLib.value = ""
+                    toast(getString(R.string.toast_manager_auto))
+                } else {
+                    Thread {
+                        val lib = findKsudLibrary(pkg)
+                        runOnUiThread {
+                            if (lib == null) {
+                                toast(getString(R.string.toast_manager_no_ksud))
+                            } else {
+                                saveManager(pkg, lib)
+                                managerPackage.value = pkg
+                                managerLib.value = lib
+                                toast(getString(R.string.toast_manager_selected, appLabel(pkg)))
+                            }
+                        }
+                    }.start()
+                }
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    /** Name of the arm64 native library containing ksud, or null. Some builds
+     *  rename it, so fall back to looking for the late-load command string. */
+    private fun findKsudLibrary(pkg: String): String? = try {
+        val apk = packageManager.getApplicationInfo(pkg, 0).sourceDir ?: return null
+        ZipFile(apk).use { zf ->
+            val libs = mutableListOf<String>()
+            val entries = zf.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                if (entry.name.startsWith("lib/arm64-v8a/") && entry.name.endsWith(".so"))
+                    libs.add(entry.name.substringAfterLast('/'))
+            }
+            if ("libksud.so" in libs) return "libksud.so"
+            val needle = "late-load".toByteArray(Charsets.US_ASCII)
+            for (name in libs) {
+                zf.getInputStream(zf.getEntry("lib/arm64-v8a/$name")).use { input ->
+                    if (streamContains(input, needle)) return name
+                }
+            }
+            null
+        }
+    } catch (t: Throwable) {
+        Log.i(TAG, "ksud probe failed for $pkg: $t")
+        null
+    }
+
+    private fun streamContains(input: java.io.InputStream, needle: ByteArray): Boolean {
+        var matched = 0
+        val buf = ByteArray(8192)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) return false
+            for (i in 0 until n) {
+                if (buf[i] == needle[matched]) {
+                    if (++matched == needle.size) return true
+                } else {
+                    matched = if (buf[i] == needle[0]) 1 else 0
+                }
+            }
+        }
+    }
+
     /** Run blocking service calls on the worker while streaming their output. */
     private fun <T> waitingStage(label: String, readOutput: (() -> String)? = null, action: () -> T): T {
         addLog(label)
@@ -715,7 +847,7 @@ class MainActivity : ComponentActivity() {
             previous = output
             if (delta.isNotBlank()) addLog(delta.trimEnd())
         }
-        appendOutput(s.runDw())
+        appendOutput(s.runDw(managerPackage.value, managerLib.value))
         val start = SystemClock.elapsedRealtime()
         var loaded = false
         while (true) {
@@ -794,7 +926,7 @@ class MainActivity : ComponentActivity() {
         ).daemon(false)
             .processNameSuffix("dirtywrap")
             .debuggable(false)
-            .version(7)
+            .version(8)
 
     private fun copyLog() {
         try {

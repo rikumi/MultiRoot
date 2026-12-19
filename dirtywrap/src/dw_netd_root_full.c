@@ -35,6 +35,11 @@
 
 #define DEADMAN_PORT 45678
 #define DW_STAGE_DIR "/data/local/tmp/dwroot"
+
+/* Set by `ksu <package> <lib>`; empty means auto-detect among the three
+ * KernelSU-family managers. Passed to bootstrap through dwroot.conf. */
+static const char *g_ksu_package = "";
+static const char *g_ksu_lib = "";
 #define SNAP_META_PATH DW_STAGE_DIR "/iptables.meta"
 #define SNAP_DATA_PATH DW_STAGE_DIR "/iptables.orig"
 #define SNAP_MAGIC 0x4457534eU /* "DWSN" */
@@ -410,7 +415,7 @@ static int stage1_prepare(void) {
     snprintf(path, sizeof(path), "%s/bootstrap", DW_STAGE_DIR);
     if (write_file(path, g_bootstrap_start, (size_t)(g_bootstrap_end - g_bootstrap_start), 0755) != 0) return -1;
     snprintf(path, sizeof(path), "%s/dwroot.conf", DW_STAGE_DIR);
-    char conf[256];
+    char conf[512];
     char kmi[32] = "";
     {
         struct utsname u;
@@ -428,7 +433,9 @@ static int stage1_prepare(void) {
         "kmi=%s\n"
         "allow_shell=1\n"
         "soft_reboot=0\n"
-        "disable_modules=0\n", kmi);
+        "disable_modules=0\n"
+        "ksu_package=%s\n"
+        "ksu_lib=%s\n", kmi, g_ksu_package, g_ksu_lib);
     if (kmi[0])
         fprintf(stderr, "[*] detected KMI: %s\n", kmi);
     else
@@ -503,10 +510,14 @@ static int restore_enforcing(void) {
  * not need the netd shell, and stage 0 only works where netd re-forks
  * iptables-restore by itself, so here it would just leave iptables patched
  * and the network toggled for nothing. */
-static int cmd_ksu(void) {
+static int cmd_ksu(int argc, char **argv) {
+    if (argc > 2) g_ksu_package = argv[2];
+    if (argc > 3) g_ksu_lib = argv[3];
     char ksud[512];
-    if (ksu_find_ksud(ksud, sizeof(ksud)) != 0 && !ksu_manager_installed()) {
-        fprintf(stderr, "[-] ksud missing: install the KernelSU manager (%s) first\n", KSU_PACKAGE);
+    if (ksu_find_ksud(g_ksu_package, g_ksu_lib, ksud, sizeof(ksud)) != 0 &&
+        !ksu_manager_installed(g_ksu_package)) {
+        fprintf(stderr, "[-] ksud missing in %s: install a KernelSU-family manager first\n",
+                g_ksu_package[0] ? g_ksu_package : "any supported manager");
         return 4;
     }
     if (run_stage1() != 0) return 1;
@@ -577,7 +588,7 @@ static int cmd_full(int argc, char **argv) {
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "usage: %s check | ksu | setup | shell [cmd...] | restore | full\n", argv[0]); return 2; }
     if (!strcmp(argv[1], "check")) return cmd_check();
-    if (!strcmp(argv[1], "ksu")) return cmd_ksu();
+    if (!strcmp(argv[1], "ksu")) return cmd_ksu(argc, argv);
     if (!strcmp(argv[1], "setup")) return cmd_setup();
     if (!strcmp(argv[1], "shell")) return cmd_shell(argc, argv);
     if (!strcmp(argv[1], "restore")) return cmd_restore();

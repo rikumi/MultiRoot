@@ -9,13 +9,22 @@
     <string name="action_run">Run</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_get_root">Execute Root</string>
+    <string name="action_rooted">Already rooted</string>
     <string name="action_running">Running…</string>
     <string name="action_copy">Copy</string>
     <string name="action_close">Close</string>
 
-    <string name="summary_reboot">Clears what the exploit changed and unloads KernelSU</string>
+    <string name="summary_reboot">Clears changes left by the exploit; KernelSU becomes inactive after reboot</string>
     <string name="hint_first_run">Allow Shizuku, then tap Execute Root. Preparation and DirtyWrap run automatically and load KernelSU.</string>
     <string name="hint_unsupported">DirtyWrap does not support this kernel.</string>
+
+    <string name="pref_manager">Root manager</string>
+    <string name="pref_manager_auto">Auto (KernelSU / SukiSU Ultra / SukiSU Nova)</string>
+    <string name="pref_manager_selected">Selected: %1$s</string>
+    <string name="toast_manager_none">No supported root manager installed</string>
+    <string name="toast_manager_no_ksud">This app has no ksud and cannot be selected</string>
+    <string name="toast_manager_auto">Auto selection restored</string>
+    <string name="toast_manager_selected">Selected: %1$s</string>
 
     <string name="pref_shizuku">Shizuku</string>
     <string name="pref_shizuku_running_bound">Running · bound</string>

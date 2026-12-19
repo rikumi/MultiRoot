@@ -33,6 +33,8 @@ static const char *stage_path(const char *name)
 struct config {
     char kmi[32];         // e.g. android15-6.6
     char run_id[24];      // unique per exploit run
+    char ksu_package[64]; // selected root manager, empty = auto
+    char ksu_lib[64];     // its ksud library file name, empty = search
     int  soft_reboot;
     int  disable_modules;
     int  allow_shell;
@@ -41,6 +43,8 @@ struct config {
 static void defaults(struct config *c) {
     c->kmi[0] = '\0';
     c->run_id[0] = '\0';
+    c->ksu_package[0] = '\0';
+    c->ksu_lib[0] = '\0';
     c->soft_reboot = 0;
     c->disable_modules = 0;
     c->allow_shell = 1;
@@ -85,6 +89,10 @@ static int read_config(struct config *c) {
             c->allow_shell = !strcmp(val, "1");
         else if (!strcmp(key, "run_id"))
             snprintf(c->run_id, sizeof(c->run_id), "%s", val);
+        else if (!strcmp(key, "ksu_package"))
+            snprintf(c->ksu_package, sizeof(c->ksu_package), "%s", val);
+        else if (!strcmp(key, "ksu_lib"))
+            snprintf(c->ksu_lib, sizeof(c->ksu_lib), "%s", val);
     }
     if (c->kmi[0] == '\0')
         detect_kmi(c->kmi, sizeof(c->kmi));
@@ -304,8 +312,10 @@ int main(void)
 
     char ksud[512];
     int ll_rc = -1;
-    if (ksu_find_ksud(ksud, sizeof(ksud)) != 0) {
-        blog("[ksu] ksud missing (KernelSU manager not installed)");
+    if (ksu_find_ksud(cfg.ksu_package[0] ? cfg.ksu_package : NULL,
+                      cfg.ksu_lib[0] ? cfg.ksu_lib : NULL,
+                      ksud, sizeof(ksud)) != 0) {
+        blog("[ksu] ksud missing (root manager not installed)");
     } else {
         char line[640];
         snprintf(line, sizeof(line), "[ksu] ksud=%s", ksud);
@@ -321,8 +331,11 @@ int main(void)
         }
         if (cfg.allow_shell)
             late_load_argv[i++] = "--allow-shell";
+        char pkg[64];
+        snprintf(pkg, sizeof(pkg), "%s",
+                 cfg.ksu_package[0] ? cfg.ksu_package : KSU_PACKAGE);
         late_load_argv[i++] = "--package-name";
-        late_load_argv[i++] = KSU_PACKAGE;
+        late_load_argv[i++] = pkg;
         late_load_argv[i] = NULL;
 
         ll_rc = run_ctx(NULL, late_load_argv);

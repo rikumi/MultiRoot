@@ -6,7 +6,7 @@ interface IUserService {
     String install(String apkPath) = 2;
     String info() = 9;
     String rebootDevice() = 10;
-    String runDw() = 11;
+    String runDw(String managerPackage, String managerLib) = 11;
     String readDwLog() = 12;
     boolean dwAlive() = 13;
 }

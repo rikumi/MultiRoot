@@ -627,7 +627,7 @@ static int setup(void) {
     {
         char ksud[512];
         if (access("/system/bin/su", X_OK) != 0 && access("/data/adb/ksu", F_OK) != 0 &&
-            ksu_find_ksud(ksud, sizeof(ksud)) != 0)
+            ksu_find_ksud(NULL, NULL, ksud, sizeof(ksud)) != 0)
             printf("note: KernelSU manager not found; the late-load step will fail\n");
     }
     if (ktls_setup() != 0) {

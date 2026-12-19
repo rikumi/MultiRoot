@@ -27,8 +27,10 @@ MainActivity (untrusted_app)
 - Android 12+ (`minSdk 30`), arm64
 - [Shizuku](https://shizuku.rikka.app/) running (start it from the Shizuku app
   via wireless debugging, or over ADB)
-- The official [KernelSU](https://github.com/tiann/KernelSU) manager installed;
-  its own `ksud` is what gets late-loaded
+- One of [KernelSU](https://github.com/tiann/KernelSU), SukiSU Ultra or
+  SukiSU Nova installed; its own `ksud` is what gets late-loaded. The app picks
+  one automatically or lets you choose it under **Root manager** (a manager
+  without `ksud` is rejected).
 - A kernel supported by DirtyWrap (below)
 
 ## The exploit
@@ -110,6 +112,9 @@ the server is **not** running; the exploit cannot start until it is.
    **Allow all the time**.
 3. The card turns **Ready** (Shizuku connected, no root yet). If the card still
    says `Not connected`, press `Shizuku` in the tools row to request again.
+4. Optional: press **Root manager** and pick any installed app, or leave it on
+   **Auto** (which searches KernelSU / SukiSU Ultra / SukiSU Nova). The app
+   checks that the chosen app really contains `ksud` before accepting it.
 
 ### 3. Execute Root
 
