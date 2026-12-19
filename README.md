@@ -1,5 +1,7 @@
 # DirtyWrap
 
+<img width="1216" height="2640" alt="1550" src="https://github.com/user-attachments/assets/490fe797-db8e-4de2-aa7f-012a0af76cfd" />
+
 Android front end for **DirtyWrap**, a kernel exploit (CVE-2026-145930) that
 ends with **KernelSU** late-loaded (`u:r:ksu:s0`).
 
