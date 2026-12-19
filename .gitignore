@@ -7,8 +7,9 @@ local.properties
 *.keystore
 *.jks
 
-# native build output (app/src/main/assets/timer is committed)
+# native build output (app/src/main/assets/timer and assets/dirtywrap are committed)
 /native/timer
+/dirtywrap/dirtywrap
 
 # kotlin compiler cache
 /.kotlin/

@@ -1,7 +1,7 @@
-# Timer 固件适配技能：任意系统固件 → CVE-2026-98260 常量 → TimerRoot conf
+# Timer 固件适配技能：任意系统固件 → CVE-2026-98260 常量 → MultiRoot conf
 
 > 本技能总结从「任意 Android 系统固件」出发，提取内核 Image、反汇编确认漏洞、推导
-> CVE-2026-98260（POSIX CPU timer UAF）全部设备常量、并生成 TimerRoot 配置文件的完整流程。
+> CVE-2026-98260（POSIX CPU timer UAF）全部设备常量、并生成 MultiRoot 配置文件的完整流程。
 > 所有命令、脚本名与字段名均来自已实机验证的 PKT110（6.6.118）与 OPD2515（6.12.58/6.12.69）适配。
 
 ---
@@ -10,8 +10,8 @@
 
 输入：一个 Android 设备的固件（OTA 包 / boot.img / 内核 Image）。
 
-输出：一个 TimerRoot 的 HOCON conf 文件（`<设备>.conf`），包含 18 个字段，交给
-`TimerRoot/native/timer`（`timer --conf <conf> [ids|leak|shell|fake]`）即可在设备端提权并
+输出：一个 MultiRoot 的 HOCON conf 文件（`<设备>.conf`），包含 18 个字段，交给
+`MultiRoot/native/timer`（`timer --conf <conf> [ids|leak|shell|fake]`）即可在设备端提权并
 late-load KernelSU。
 
 判定产物是否需要：只有「目标内核未修复该漏洞」时才继续；已修复则直接放弃。
@@ -193,10 +193,10 @@ active/total/slabs 下降 → 即为 PCP 内核。
 
 ---
 
-## 5. 生成 TimerRoot conf 文件
+## 5. 生成 MultiRoot conf 文件
 
 HOCON 键值格式（`key = value`，支持 `#`/`//` 注释，JSON 子集合法）。字段与
-`TimerRoot/native/timer.c` 的 `struct timer_cfg` 一一对应，`release` 用于 `uname -r` 精确匹配。
+`MultiRoot/native/timer.c` 的 `struct timer_cfg` 一一对应，`release` 用于 `uname -r` 精确匹配。
 
 ```hocon
 # <设备>-<内核版本>.conf
@@ -224,8 +224,8 @@ ksu_kmi = "android15-6.6"
 ```
 
 三处放置（保持一致）：
-1. `TimerRoot/conf/<设备>.conf`（源码库）。
-2. `TimerRoot/app/src/main/assets/conf/<设备>.conf`（打进 APK，`install` 时解到 `/data/local/tmp/timer-conf/`）。
+1. `MultiRoot/conf/<设备>.conf`（源码库）。
+2. `MultiRoot/app/src/main/assets/conf/<设备>.conf`（打进 APK，`install` 时解到 `/data/local/tmp/timer-conf/`）。
 3. 设备端 `/data/local/tmp/timer-conf/<设备>.conf`（UserService `confArg()` 按 `release` 匹配 `uname -r`）。
 
 ---
@@ -299,7 +299,7 @@ adb -s "$SER" shell 'grep -i kernelsu /proc/modules'
 |---|---|
 | exploit 源码（上游，含多设备移植） | https://github.com/YuKongA/CVE-2026-98260 |
 | exploit 源码（本机 fork，3 设备分支） | https://github.com/rikumi/CVE-2026-98260 |
-| TimerRoot app + conf（`native/timer.c` conf 驱动） | https://github.com/rikumi/TimerRoot |
+| MultiRoot app + conf（`native/timer.c` conf 驱动） | https://github.com/rikumi/TimerRoot |
 | GhostLock 上游（Rust 提取器 `tools/extract_rs/`：kallsyms_finder.rs / btf.rs / boot.rs） | https://github.com/YuKongA/ghostlock-app |
 | payload-dumper-go（payload.bin → boot.img） | https://github.com/ssut/payload-dumper-go |
 | Android boot image 编辑器（boot.img 解包/打包） | https://github.com/cfig/Android_boot_image_editor |

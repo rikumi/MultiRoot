@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <string name="app_name">TimerRoot</string>
+    <string name="app_name">MultiRoot</string>
 
     <string name="action_load_ksu">載入 KernelSU</string>
     <string name="action_loading_ksu">正在載入 KernelSU… %1$ds</string>
@@ -14,8 +14,16 @@
     <string name="action_close">關閉</string>
 
     <string name="summary_reboot">清除駐留程序與 KernelSU</string>
-    <string name="hint_first_run">授權 Shizuku 後點選「執行 Root」，將自動完成準備、取得 Root Shell 與載入 KernelSU。</string>
+    <string name="hint_first_run">授權 Shizuku 後點選「執行 Root」，將自動完成準備，並執行所選漏洞以載入 KernelSU。</string>
+    <string name="hint_unsupported">Timer 與 DirtyWrap 均不支援目前的核心。</string>
 
+    <string name="pref_exploit">漏洞</string>
+    <string name="exploit_auto">自動</string>
+    <string name="exploit_timer">Timer</string>
+    <string name="exploit_dirtywrap">DirtyWrap</string>
+    <string name="exploit_unsupported">%1$s（不支援）</string>
+    <string name="exploit_auto_unsupported">沒有支援此裝置的漏洞</string>
+    <string name="exploit_auto_unknown">連線 Shizuku 後檢查支援情況</string>
     <string name="pref_shizuku">Shizuku</string>
     <string name="pref_shizuku_running_bound">執行中 · 已綁定</string>
     <string name="pref_shizuku_running_unbound">執行中 · 未綁定</string>
@@ -64,5 +72,8 @@
     <string name="toast_shizuku_not_installed">未安裝 Shizuku</string>
     <string name="toast_shizuku_launch_failed">啟動 Shizuku 失敗</string>
     <string name="log_root_shell">正在取得 Root Shell…</string>
+    <string name="log_timer">正在執行 Timer（CVE-2026-98260）…</string>
+    <string name="log_dirtywrap">正在執行 DirtyWrap（CVE-2026-145930）…</string>
+    <string name="toast_exploit_unsupported">此漏洞不支援這個裝置</string>
     <string name="action_reboot_retry">重新啟動裝置以重試</string>
 </resources>

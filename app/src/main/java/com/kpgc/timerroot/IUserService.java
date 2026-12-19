@@ -49,6 +49,18 @@ public interface IUserService extends android.os.IInterface
     {
       return null;
     }
+    @Override public java.lang.String runDw() throws android.os.RemoteException
+    {
+      return null;
+    }
+    @Override public java.lang.String readDwLog() throws android.os.RemoteException
+    {
+      return null;
+    }
+    @Override public boolean dwAlive() throws android.os.RemoteException
+    {
+      return false;
+    }
     @Override
     public android.os.IBinder asBinder() {
       return null;
@@ -178,6 +190,27 @@ public interface IUserService extends android.os.IInterface
           java.lang.String _result = this.rebootDevice();
           reply.writeNoException();
           reply.writeString(_result);
+          break;
+        }
+        case TRANSACTION_runDw:
+        {
+          java.lang.String _result = this.runDw();
+          reply.writeNoException();
+          reply.writeString(_result);
+          break;
+        }
+        case TRANSACTION_readDwLog:
+        {
+          java.lang.String _result = this.readDwLog();
+          reply.writeNoException();
+          reply.writeString(_result);
+          break;
+        }
+        case TRANSACTION_dwAlive:
+        {
+          boolean _result = this.dwAlive();
+          reply.writeNoException();
+          reply.writeInt(((_result)?(1):(0)));
           break;
         }
         default:
@@ -387,6 +420,57 @@ public interface IUserService extends android.os.IInterface
         }
         return _result;
       }
+      @Override public java.lang.String runDw() throws android.os.RemoteException
+      {
+        android.os.Parcel _data = android.os.Parcel.obtain();
+        android.os.Parcel _reply = android.os.Parcel.obtain();
+        java.lang.String _result;
+        try {
+          _data.writeInterfaceToken(DESCRIPTOR);
+          boolean _status = mRemote.transact(Stub.TRANSACTION_runDw, _data, _reply, 0);
+          _reply.readException();
+          _result = _reply.readString();
+        }
+        finally {
+          _reply.recycle();
+          _data.recycle();
+        }
+        return _result;
+      }
+      @Override public java.lang.String readDwLog() throws android.os.RemoteException
+      {
+        android.os.Parcel _data = android.os.Parcel.obtain();
+        android.os.Parcel _reply = android.os.Parcel.obtain();
+        java.lang.String _result;
+        try {
+          _data.writeInterfaceToken(DESCRIPTOR);
+          boolean _status = mRemote.transact(Stub.TRANSACTION_readDwLog, _data, _reply, 0);
+          _reply.readException();
+          _result = _reply.readString();
+        }
+        finally {
+          _reply.recycle();
+          _data.recycle();
+        }
+        return _result;
+      }
+      @Override public boolean dwAlive() throws android.os.RemoteException
+      {
+        android.os.Parcel _data = android.os.Parcel.obtain();
+        android.os.Parcel _reply = android.os.Parcel.obtain();
+        boolean _result;
+        try {
+          _data.writeInterfaceToken(DESCRIPTOR);
+          boolean _status = mRemote.transact(Stub.TRANSACTION_dwAlive, _data, _reply, 0);
+          _reply.readException();
+          _result = (0!=_reply.readInt());
+        }
+        finally {
+          _reply.recycle();
+          _data.recycle();
+        }
+        return _result;
+      }
     }
     static final int TRANSACTION_destroy = (android.os.IBinder.FIRST_CALL_TRANSACTION + 16777114);
     static final int TRANSACTION_exit = (android.os.IBinder.FIRST_CALL_TRANSACTION + 1);
@@ -399,6 +483,9 @@ public interface IUserService extends android.os.IInterface
     static final int TRANSACTION_closeRoot = (android.os.IBinder.FIRST_CALL_TRANSACTION + 8);
     static final int TRANSACTION_info = (android.os.IBinder.FIRST_CALL_TRANSACTION + 9);
     static final int TRANSACTION_rebootDevice = (android.os.IBinder.FIRST_CALL_TRANSACTION + 10);
+    static final int TRANSACTION_runDw = (android.os.IBinder.FIRST_CALL_TRANSACTION + 11);
+    static final int TRANSACTION_readDwLog = (android.os.IBinder.FIRST_CALL_TRANSACTION + 12);
+    static final int TRANSACTION_dwAlive = (android.os.IBinder.FIRST_CALL_TRANSACTION + 13);
   }
   public static final java.lang.String DESCRIPTOR = "com.kpgc.timerroot.IUserService";
   public void destroy() throws android.os.RemoteException;
@@ -412,4 +499,7 @@ public interface IUserService extends android.os.IInterface
   public java.lang.String closeRoot() throws android.os.RemoteException;
   public java.lang.String info() throws android.os.RemoteException;
   public java.lang.String rebootDevice() throws android.os.RemoteException;
+  public java.lang.String runDw() throws android.os.RemoteException;
+  public java.lang.String readDwLog() throws android.os.RemoteException;
+  public boolean dwAlive() throws android.os.RemoteException;
 }

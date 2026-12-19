@@ -31,13 +31,16 @@ import java.util.zip.ZipFile;
  */
 public class UserService extends IUserService.Stub {
 
-    private static final String TAG = "TimerRootService";
+    private static final String TAG = "MultiRootService";
 
     private static final String BIN = "/data/local/tmp/timer";
     private static final String LOG = "/data/local/tmp/timer.log";
     private static final String CONF_DIR = "/data/local/tmp/timer-conf";
     /** Sub-directory of CONF_DIR holding profiles for "dirty" kernel builds. */
     private static final String DIRTY_CONF_SUBDIR = "dirty";
+    /** DirtyWrap backend (CVE-2026-145930); see dirtywrap/README.md. */
+    private static final String DW_BIN = "/data/local/tmp/dirtywrap";
+    private static final String DW_LOG = "/data/local/tmp/dirtywrap.log";
     private static final int MAX_OUTPUT = 20000;
 
     /**
@@ -90,25 +93,13 @@ public class UserService extends IUserService.Stub {
         try {
             int confCount = 0;
             try (ZipFile zf = new ZipFile(apk)) {
-                ZipEntry entry = zf.getEntry("assets/timer");
-                if (entry == null) {
-                    return "assets/timer not found in " + apk;
+                String failure = extractBinary(zf, "assets/timer", BIN);
+                if (failure != null) {
+                    return failure;
                 }
-                String tmp = BIN + ".new";
-                try (InputStream in = zf.getInputStream(entry);
-                     FileOutputStream out = new FileOutputStream(tmp)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                    }
-                }
-                // The old binary may still be mapped by a parked process; rename
-                // over it instead of writing in place (ETXTBSY).
-                Process move = Runtime.getRuntime().exec(new String[]{"/system/bin/sh",
-                        "-c", "chmod 755 " + tmp + " && mv -f " + tmp + " " + BIN});
-                if (move.waitFor() != 0) {
-                    return "install failed: could not publish timer binary";
+                failure = extractBinary(zf, "assets/dirtywrap", DW_BIN);
+                if (failure != null) {
+                    return failure;
                 }
 
                 // Extract the per-kernel conf files next to the binary. Wipe the
@@ -144,10 +135,44 @@ public class UserService extends IUserService.Stub {
                 }
             }
             return "installed " + new File(BIN).length() + " bytes, " + confCount
-                    + " confs (uid=" + android.system.Os.getuid() + ")";
+                    + " confs, dirtywrap " + new File(DW_BIN).length() + " bytes (uid="
+                    + android.system.Os.getuid() + ")";
         } catch (Throwable t) {
             return "install failed: " + t;
         }
+    }
+
+    /**
+     * Copies an executable asset to {@code dest} and returns null, or a
+     * failure message. The old binary may still be mapped by a parked process,
+     * so it is replaced by a rename instead of being written in place (ETXTBSY).
+     */
+    private static String extractBinary(ZipFile zf, String entryName, String dest) {
+        ZipEntry entry = zf.getEntry(entryName);
+        if (entry == null) {
+            return entryName + " not found in " + zf.getName();
+        }
+        String tmp = dest + ".new";
+        try (InputStream in = zf.getInputStream(entry);
+             FileOutputStream out = new FileOutputStream(tmp)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+        } catch (IOException e) {
+            return "install failed: could not extract " + entryName + ": " + e;
+        }
+        try {
+            Process move = Runtime.getRuntime().exec(new String[]{"/system/bin/sh",
+                    "-c", "chmod 755 " + tmp + " && mv -f " + tmp + " " + dest});
+            if (move.waitFor() != 0) {
+                return "install failed: could not publish " + dest;
+            }
+        } catch (Throwable t) {
+            return "install failed: could not publish " + dest + ": " + t;
+        }
+        return null;
     }
 
     /**
@@ -327,6 +352,58 @@ public class UserService extends IUserService.Stub {
         }
     }
 
+    /** Starts the DirtyWrap chain detached, like {@link #runDetached(String)}
+     *  does for timer, so that it survives this process and keeps a log file. */
+    @Override
+    public String runDw() {
+        try {
+            try (FileOutputStream ignored = new FileOutputStream(DW_LOG)) { }
+            String cmd = "cd /data/local/tmp && setsid " + DW_BIN + " ksu >" + DW_LOG
+                    + " 2>&1 </dev/null &";
+            Runtime.getRuntime().exec(new String[]{"/system/bin/sh", "-c", cmd});
+            Thread.sleep(2000);
+            return readDwLog();
+        } catch (Throwable t) {
+            return "start failed: " + t;
+        }
+    }
+
+    @Override
+    public String readDwLog() {
+        try (FileInputStream in = new FileInputStream(DW_LOG)) {
+            return readAll(in);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** Whether the DirtyWrap process started by {@link #runDw()} still runs.
+     *  Only processes of the shell user can be inspected, which is the only
+     *  one it runs as. */
+    @Override
+    public boolean dwAlive() {
+        File[] procs = new File("/proc").listFiles((d, name) -> TextUtils.isDigitsOnly(name));
+        if (procs == null) {
+            return false;
+        }
+        for (File p : procs) {
+            try (FileInputStream in = new FileInputStream(new File(p, "cmdline"))) {
+                byte[] first = new byte[DW_BIN.length()];
+                int n = 0;
+                while (n < first.length) {
+                    int r = in.read(first, n, first.length - n);
+                    if (r < 0) break;
+                    n += r;
+                }
+                if (n == first.length && DW_BIN.equals(new String(first, "UTF-8"))) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
     @Override
     public String openRoot() {
         if (rootProcess != null && rootProcess.isAlive()) {
@@ -425,8 +502,13 @@ public class UserService extends IUserService.Stub {
         }
         String ksu = execOut("/system/bin/su -c id").contains("u:r:ksu:s0")
                 ? "active" : "not loaded";
+        // Which exploits this device can use: timer needs a conf matching the
+        // kernel, DirtyWrap a dfroot.ko for its KMI and a usable kTLS.
+        String timer = confArg().isEmpty() ? "unsupported" : "ready";
+        String dw = new File(DW_BIN).canExecute() && execCode(DW_BIN + " check") == 0
+                ? "ready" : "unsupported";
         return "selinux=" + selinux + "\nseccomp=" + seccomp + "\nksud=" + ksud
-                + "\nksu=" + ksu + "\n";
+                + "\nksu=" + ksu + "\ntimer=" + timer + "\ndw=" + dw + "\n";
     }
 
     @Override
