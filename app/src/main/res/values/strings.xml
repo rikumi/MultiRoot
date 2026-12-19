@@ -18,8 +18,15 @@
     <string name="hint_first_run">Allow Shizuku, then tap Execute Root. Preparation and DirtyWrap run automatically and load KernelSU.</string>
     <string name="hint_unsupported">DirtyWrap does not support this kernel.</string>
 
+    <string name="pref_mode">Use Shizuku</string>
+    <string name="pref_mode_summary">Run as shell via Shizuku when enabled</string>
+    <string name="status_app_title">App mode</string>
+    <string name="status_app_ready">In-process · no Shizuku · tap Execute Root</string>
+    <string name="status_app_unsupported">In-process · DirtyWrap check failed · see Log</string>
+
     <string name="pref_manager">Root manager</string>
-    <string name="pref_manager_auto">Auto (KernelSU / SukiSU Ultra / SukiSU Nova)</string>
+    <string name="pref_manager_auto">Auto (%1$s)</string>
+    <string name="manager_none">none detected</string>
     <string name="pref_manager_selected">Selected: %1$s</string>
     <string name="toast_manager_none">No supported root manager installed</string>
     <string name="toast_manager_no_ksud">This app has no ksud and cannot be selected</string>
@@ -35,6 +42,8 @@
 
     <string name="status_jailbreak_title">Jailbreak mode</string>
     <string name="status_jailbreak_summary">KernelSU loaded · su in u:r:ksu:s0 · gone after reboot</string>
+    <string name="status_unsupported_title">Unsupported device</string>
+    <string name="status_unsupported_summary">DirtyWrap check failed · see Log for details</string>
     <string name="status_ready_title">Ready</string>
     <string name="status_ready_summary">Shizuku connected · no root yet</string>
     <string name="status_not_connected_title">Not connected</string>

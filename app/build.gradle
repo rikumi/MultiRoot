@@ -11,8 +11,8 @@ android {
         applicationId 'com.kpgc.timerroot'
         minSdk 30
         targetSdk 36
-        versionCode 34
-        versionName '0.34'
+        versionCode 35
+        versionName '0.35'
     }
 
     signingConfigs {
@@ -39,6 +39,14 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
+    }
+
+    // The no-Shizuku self test execs the exploit from nativeLibraryDir, so
+    // the library has to be extracted to disk instead of loaded from the APK.
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 }
 

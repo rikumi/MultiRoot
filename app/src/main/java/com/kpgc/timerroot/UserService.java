@@ -157,10 +157,12 @@ public class UserService extends IUserService.Stub {
         String ksu = execOut("/system/bin/su -c id").contains("u:r:ksu:s0")
                 ? "active" : "not loaded";
         // DirtyWrap needs a dfroot.ko for this kernel's KMI and a usable kTLS.
-        String dw = new File(DW_BIN).canExecute() && execCode(DW_BIN + " check") == 0
-                ? "ready" : "unsupported";
+        // Keep the check output so the UI can explain why a device is rejected.
+        String dwOut = new File(DW_BIN).canExecute() ? execOut(DW_BIN + " check") : "binary missing";
+        String dw = dwOut.contains("ktls=ok") ? "ready" : "unsupported";
         return "selinux=" + selinux + "\nseccomp=" + seccomp
-                + "\nksu=" + ksu + "\ndw=" + dw + "\n";
+                + "\nksu=" + ksu + "\ndw=" + dw + "\n"
+                + "dw_detail=" + dwOut.replace('\n', '|') + "\n";
     }
 
     @Override

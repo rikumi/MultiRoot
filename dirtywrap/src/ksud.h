@@ -148,6 +148,15 @@ static int ksu_find_ksud(const char *package, const char *libname,
     const char *lib = (libname && *libname) ? libname : NULL;
     if (want && !ksu_valid_package(want))
         want = NULL;
+    /* An absolute lib is a full ksud path resolved by the front end; use it
+     * directly instead of scanning /data/app from this domain. */
+    if (lib && lib[0] == '/') {
+        if (strncmp(lib, "/data/", 6) == 0 && access(lib, X_OK) == 0) {
+            snprintf(out, outsz, "%s", lib);
+            return 0;
+        }
+        return -1;
+    }
     if (lib && !ksu_valid_lib(lib))
         lib = NULL;
 

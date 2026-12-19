@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.SystemClock
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.io.File
 import java.util.zip.ZipFile
 import android.util.Log
 import android.widget.Toast
@@ -38,7 +39,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -80,6 +83,8 @@ import top.yukonga.miuix.kmp.icon.extended.Close
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
@@ -105,6 +110,13 @@ class MainActivity : ComponentActivity() {
         private const val PREFS = "manager"
         private const val PREF_PACKAGE = "package"
         private const val PREF_LIB = "lib"
+        private const val PREF_LOCAL = "local_mode" // true = app process, default
+        // Priority order matches the exploit binary's ksu_candidates.
+        private val AUTO_MANAGERS = listOf(
+            "me.weishu.kernelsu" to "KernelSU",
+            "com.sukisu.ultra" to "SukiSU Ultra",
+            "com.sukisu.nova" to "SukiSU Nova",
+        )
     }
 
     // Compose-observable state.
@@ -120,12 +132,17 @@ class MainActivity : ComponentActivity() {
     private val logSheetVisible = mutableStateOf(false)
     private val logLines = mutableStateListOf<String>()
     private val dwReady = mutableStateOf(false)
+    private val dwDetail = mutableStateOf("")
     // Whether dwReady describes this device; it only does once the binary is
     // installed and info() has reported.
     private val supportKnown = mutableStateOf(false)
     // Selected root manager; empty means auto-detect in the exploit binary.
     private val managerPackage = mutableStateOf("")
     private val managerLib = mutableStateOf("")
+    // Which manager auto mode would use, detected in priority order.
+    private val autoManagerLabel = mutableStateOf("")
+    // true: run the exploit from the app process (no Shizuku); false: shell service.
+    private val localMode = mutableStateOf(false)
 
     // Set once install() succeeded for the bound service, so that refreshes
     // do not extract the APK again.
@@ -155,6 +172,14 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         managerPackage.value = prefs.getString(PREF_PACKAGE, "") ?: ""
         managerLib.value = prefs.getString(PREF_LIB, "") ?: ""
+        // Default to running in the app process (no Shizuku). The checkbox
+        // opt-in below switches to the Shizuku shell service.
+        localMode.value = prefs.getBoolean(PREF_LOCAL, true)
+        if (localMode.value) {
+            service.value = LocalBackend(this)
+            bound.value = true
+            addLog("app mode: exploit runs in the app process (no Shizuku)")
+        }
         setContent {
             MiuixTheme(
                 colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
@@ -164,12 +189,13 @@ class MainActivity : ComponentActivity() {
         }
         addLog("DirtyWrap ready")
         refreshDetails()
-        if (safePing() && safePermission() == 0) bindService()
+        if (!localMode.value && safePing() && safePermission() == 0) bindService()
     }
 
     override fun onResume() {
         super.onResume()
         refreshDetails()
+        detectAutoManager()
     }
 
     // -------------------------------------------------------------- UI
@@ -215,6 +241,13 @@ class MainActivity : ComponentActivity() {
             }
             item(key = "tools") {
                 Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    CheckboxPreference(
+                        title = stringResource(R.string.pref_mode),
+                        summary = stringResource(R.string.pref_mode_summary),
+                        checked = !localMode.value,
+                        onCheckedChange = { setShizukuMode(it) },
+                        checkboxLocation = CheckboxLocation.End,
+                    )
                     ArrowPreference(
                         title = stringResource(R.string.pref_manager),
                         summary = managerSummary(),
@@ -328,7 +361,11 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun DeviceInfoCard() {
-        Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), insideMargin = PaddingValues(16.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { runSelfTest() }) },
+            insideMargin = PaddingValues(16.dp),
+        ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -493,6 +530,19 @@ class MainActivity : ComponentActivity() {
                 stringResource(R.string.status_jailbreak_title),
                 stringResource(R.string.status_jailbreak_summary),
             )
+            localMode.value -> StatusState(
+                if (dwReady.value) StatusKind.WARN else StatusKind.FAILED,
+                stringResource(R.string.status_app_title),
+                stringResource(
+                    if (dwReady.value) R.string.status_app_ready
+                    else R.string.status_app_unsupported
+                ),
+            )
+            supportKnown.value && !dwReady.value -> StatusState(
+                StatusKind.FAILED,
+                stringResource(R.string.status_unsupported_title),
+                stringResource(R.string.status_unsupported_summary),
+            )
             shizukuRunning.value && bound.value -> StatusState(
                 StatusKind.WARN,
                 stringResource(R.string.status_ready_title),
@@ -542,6 +592,10 @@ class MainActivity : ComponentActivity() {
                     dwReady.value = value == "ready"
                     support = true
                 }
+                "dw_detail" -> if (value != dwDetail.value) {
+                    dwDetail.value = value
+                    addLog("check: $value")
+                }
             }
         }
         supportKnown.value = support
@@ -565,6 +619,10 @@ class MainActivity : ComponentActivity() {
      *  connection: launch the manager when it is not running, ask for the
      *  permission, then bind the user service. */
     private fun ensureShizuku() {
+        if (localMode.value) {
+            refreshDetails()
+            return
+        }
         if (!safePing()) {
             launchShizuku()
             return
@@ -622,9 +680,60 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Diagnostic: exercise the exploit primitive in this very process, no
+     *  Shizuku involved. The binary runs from nativeLibraryDir (apk_data_file),
+     *  which - unlike filesDir - is executable by a targetSdk>=29 app. */
+    private fun runSelfTest() {
+        if (loadingKsu.value) return
+        logSheetVisible.value = true
+        addLog("=== self test (app process, no Shizuku) ===")
+        Thread {
+            try {
+                val bin = File(applicationInfo.nativeLibraryDir, "libdirtywrap.so")
+                addLog("binary: ${bin.absolutePath} exists=${bin.exists()} exec=${bin.canExecute()}")
+                val scratch = File(filesDir, "dw-selftest")
+                val pb = ProcessBuilder(bin.absolutePath, "selftest", scratch.absolutePath)
+                    .redirectErrorStream(true)
+                val p = pb.start()
+                val out = p.inputStream.bufferedReader().use { it.readText() }
+                val rc = p.waitFor()
+                runOnUiThread {
+                    if (out.isNotBlank()) addLog(out.trimEnd())
+                    addLog("self test exit=$rc")
+                }
+            } catch (t: Throwable) {
+                runOnUiThread { addLog("self test failed: $t") }
+            }
+        }.start()
+    }
+
+    /** Checkbox is "use Shizuku"; local mode is the inverse. */
+    private fun setShizukuMode(useShizuku: Boolean) {
+        if (loadingKsu.value) return
+        val next = !useShizuku
+        localMode.value = next
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(PREF_LOCAL, next).apply()
+        service.value = null
+        bound.value = false
+        prepared = false
+        supportKnown.value = false
+        if (next) {
+            service.value = LocalBackend(this)
+            bound.value = true
+            addLog("app mode: exploit runs in the app process (no Shizuku)")
+        } else {
+            addLog("Shizuku mode")
+            if (safePing() && safePermission() == 0) bindService()
+        }
+        refreshDetails()
+    }
+
     @Composable
     private fun managerSummary(): String {
-        if (managerPackage.value.isEmpty()) return stringResource(R.string.pref_manager_auto)
+        if (managerPackage.value.isEmpty()) {
+            return stringResource(R.string.pref_manager_auto, autoManagerLabel.value)
+        }
         return stringResource(R.string.pref_manager_selected, appLabel(managerPackage.value))
     }
 
@@ -657,7 +766,7 @@ class MainActivity : ComponentActivity() {
             toast(getString(R.string.toast_manager_none))
             return
         }
-        val labels = mutableListOf(getString(R.string.pref_manager_auto))
+        val labels = mutableListOf(getString(R.string.pref_manager_auto, autoManagerLabel.value))
         val packages = mutableListOf("")
         for ((pkg, label) in installed) {
             labels.add("$label  ($pkg)")
@@ -690,6 +799,17 @@ class MainActivity : ComponentActivity() {
             }
             .setNegativeButton(R.string.action_cancel, null)
             .show()
+    }
+
+    /** Auto mode uses the first installed manager (in priority order) whose
+     *  app actually contains ksud. Detect it so the UI can show which one. */
+    private fun detectAutoManager() {
+        Thread {
+            val label = AUTO_MANAGERS.firstOrNull { (pkg, _) ->
+                findKsudLibrary(pkg) != null
+            }?.second ?: getString(R.string.manager_none)
+            runOnUiThread { autoManagerLabel.value = label }
+        }.start()
     }
 
     /** Name of the arm64 native library containing ksud, or null. Some builds
@@ -756,13 +876,13 @@ class MainActivity : ComponentActivity() {
     private fun runRoot() {
         logSheetVisible.value = true
         if (loadingKsu.value || rootFailed.value) return
-        if (!safePing() || safePermission() != 0) {
+        if (!localMode.value && (!safePing() || safePermission() != 0)) {
             addLog(getString(R.string.toast_start_shizuku_first))
             ensureShizuku()
             return
         }
         loadingKsu.value = true
-        if (!bound.value) bindService()
+        if (!localMode.value && !bound.value) bindService()
         Thread {
             try {
                 val s = waitingStage(getString(R.string.toast_connecting)) {

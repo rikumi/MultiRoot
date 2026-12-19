@@ -767,6 +767,52 @@ int exp_dw_check(void) {
     return 0;
 }
 
+/* Diagnostic for the no-Shizuku experiment: run the kTLS page-cache write
+ * primitive in the caller's own process/SELinux domain, against a scratch
+ * file. No root, no kernel module, no system files are touched. */
+int exp_dw_selftest(const char *path)
+{
+    int fd = open(path, O_RDWR | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) {
+        printf("selftest: create %s: %s\n", path, strerror(errno));
+        return 1;
+    }
+    char buf[4096];
+    memset(buf, 'A', sizeof(buf));
+    if (write(fd, buf, sizeof(buf)) != (ssize_t)sizeof(buf)) {
+        printf("selftest: write scratch file: %s\n", strerror(errno));
+        close(fd);
+        return 1;
+    }
+    fsync(fd);
+    close(fd);
+
+    if (ktls_setup() != 0) {
+        printf("selftest: kTLS setup FAILED (domain cannot attach TLS)\n");
+        return 2;
+    }
+    printf("selftest: kTLS attached\n");
+
+    const char payload[] = "DIRTYWRAP_SELFTEST_OK";
+    int rc = patch_file_dw(path, payload, strlen(payload), 0, 0);
+    if (rc != 0) {
+        printf("selftest: page-cache write FAILED (%d)\n", rc);
+        return 3;
+    }
+    fd = open(path, O_RDONLY);
+    char check[128] = {0};
+    ssize_t n = pread(fd, check, sizeof(check) - 1, 0);
+    close(fd);
+    printf("selftest: read back %zd bytes: %s\n", n, check);
+    if (n >= (ssize_t)strlen(payload) &&
+        strncmp(check, payload, strlen(payload)) == 0) {
+        printf("selftest: PASS - primitive works in the current domain\n");
+        return 0;
+    }
+    printf("selftest: FAIL - content mismatch\n");
+    return 4;
+}
+
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IONBF, 0);
     if (argc > 1 && argv[1][0] == '/') g_stage = argv[1];

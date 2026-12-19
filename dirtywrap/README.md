@@ -81,6 +81,8 @@ committed modules are used as-is.
 
 ```sh
 dirtywrap check              # read-only: can this device attempt the chain?
+dirtywrap selftest [file]    # diagnostic: kTLS + page-cache write against a scratch file,
+                             # no root / no kernel module; used by the app's no-Shizuku probe
 dirtywrap ksu [package] [lib] # stage 1 + late-load + SELinux enforcing (what the app runs)
                              # package/lib select the manager and its ksud library;
                              # omitted = auto-detect among the three supported managers

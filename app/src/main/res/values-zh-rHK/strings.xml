@@ -18,8 +18,15 @@
     <string name="hint_first_run">授權 Shizuku 後點選「執行 Root」，將自動完成準備，並執行 DirtyWrap 以載入 KernelSU。</string>
     <string name="hint_unsupported">DirtyWrap 不支援目前的核心。</string>
 
+    <string name="pref_mode">使用 Shizuku</string>
+    <string name="pref_mode_summary">開啟後透過 Shizuku 以 shell 身分執行</string>
+    <string name="status_app_title">應用程式模式</string>
+    <string name="status_app_ready">進程內執行 · 無需 Shizuku · 點選執行 Root</string>
+    <string name="status_app_unsupported">進程內執行 · DirtyWrap 檢測未通過 · 見日誌</string>
+
     <string name="pref_manager">Root 管理器</string>
-    <string name="pref_manager_auto">自動選擇（KernelSU / SukiSU Ultra / SukiSU Nova）</string>
+    <string name="pref_manager_auto">自動選擇（%1$s）</string>
+    <string name="manager_none">未檢測到</string>
     <string name="pref_manager_selected">已選擇：%1$s</string>
     <string name="toast_manager_none">未安裝受支援的 Root 管理器</string>
     <string name="toast_manager_no_ksud">此應用程式不包含 ksud，無法選擇</string>
@@ -35,6 +42,8 @@
 
     <string name="status_jailbreak_title">越獄模式</string>
     <string name="status_jailbreak_summary">KernelSU 已載入 · su 執行於 u:r:ksu:s0 · 重新啟動後失效</string>
+    <string name="status_unsupported_title">裝置不受支援</string>
+    <string name="status_unsupported_summary">DirtyWrap 檢測未通過 · 詳情見日誌</string>
     <string name="status_ready_title">就緒</string>
     <string name="status_ready_summary">Shizuku 已連線 · 尚未取得 Root</string>
     <string name="status_not_connected_title">未連線</string>

@@ -34,16 +34,30 @@
 #endif
 
 #define DEADMAN_PORT 45678
-#define DW_STAGE_DIR "/data/local/tmp/dwroot"
+
+/* Stage directory: shell layout by default, overridden by `ksu <stage> ...`
+ * so the app can keep its files in its own sandbox (no /data/local/tmp). */
+static const char *g_stage_dir = "/data/local/tmp/dwroot";
 
 /* Set by `ksu <package> <lib>`; empty means auto-detect among the three
  * KernelSU-family managers. Passed to bootstrap through dwroot.conf. */
 static const char *g_ksu_package = "";
 static const char *g_ksu_lib = "";
-#define SNAP_META_PATH DW_STAGE_DIR "/iptables.meta"
-#define SNAP_DATA_PATH DW_STAGE_DIR "/iptables.orig"
 #define SNAP_MAGIC 0x4457534eU /* "DWSN" */
 #define SNAP_VERSION 1U
+
+static const char *snap_meta(void)
+{
+    static char b[288];
+    snprintf(b, sizeof(b), "%s/iptables.meta", g_stage_dir);
+    return b;
+}
+static const char *snap_data(void)
+{
+    static char b[288];
+    snprintf(b, sizeof(b), "%s/iptables.orig", g_stage_dir);
+    return b;
+}
 
 struct snap_meta {
     uint32_t magic;
@@ -128,7 +142,7 @@ static int pread_target(const char *path, unsigned long off, unsigned char *buf,
 }
 
 static int load_snapshot(struct snap_meta *m, unsigned char *buf, size_t bufsz) {
-    int fd = open(SNAP_META_PATH, O_RDONLY);
+    int fd = open(snap_meta(), O_RDONLY);
     if (fd < 0) return -1;
     struct snap_meta tmp;
     ssize_t n = read(fd, &tmp, sizeof(tmp));
@@ -137,7 +151,7 @@ static int load_snapshot(struct snap_meta *m, unsigned char *buf, size_t bufsz) 
         tmp.version != SNAP_VERSION) return -1;
     if (tmp.len == 0 || tmp.len > bufsz || tmp.len > 4096) return -1;
     if (memchr(tmp.path, '\0', sizeof(tmp.path)) == NULL || tmp.path[0] != '/') return -1;
-    int dfd = open(SNAP_DATA_PATH, O_RDONLY);
+    int dfd = open(snap_data(), O_RDONLY);
     if (dfd < 0) return -1;
     n = read(dfd, buf, (size_t)tmp.len);
     close(dfd);
@@ -149,7 +163,7 @@ static int load_snapshot(struct snap_meta *m, unsigned char *buf, size_t bufsz) 
 static int save_snapshot(const char *path, unsigned long off,
                          const unsigned char *data, size_t len) {
     if (len == 0 || len > 4096) return -1;
-    mkdir(DW_STAGE_DIR, 0777);
+    mkdir(g_stage_dir, 0777);
     struct snap_meta m;
     memset(&m, 0, sizeof(m));
     m.magic = SNAP_MAGIC;
@@ -157,8 +171,8 @@ static int save_snapshot(const char *path, unsigned long off,
     if (snprintf(m.path, sizeof(m.path), "%s", path) >= (int)sizeof(m.path)) return -1;
     m.off = off;
     m.len = len;
-    if (write_file(SNAP_DATA_PATH, data, len, 0600) != 0) return -1;
-    if (write_file(SNAP_META_PATH, (const unsigned char *)&m, sizeof(m), 0600) != 0) return -1;
+    if (write_file(snap_data(), data, len, 0600) != 0) return -1;
+    if (write_file(snap_meta(), (const unsigned char *)&m, sizeof(m), 0600) != 0) return -1;
     return 0;
 }
 
@@ -248,7 +262,7 @@ static int cmd_setup(void) {
          meta.off != (uint64_t)g_target_off || meta.len != (uint64_t)plen)) {
         fprintf(stderr, "[-] stale restore snapshot for %s @ %#llx (len %llu) does not match %s @ %#lx; reboot or remove %s\n",
                 meta.path, (unsigned long long)meta.off, (unsigned long long)meta.len,
-                g_target_path, g_target_off, SNAP_META_PATH);
+                g_target_path, g_target_off, snap_meta());
         return 1;
     }
 
@@ -261,12 +275,12 @@ static int cmd_setup(void) {
     } else {
         if (!have_snap) {
             if (save_snapshot(g_target_path, g_target_off, cur, plen) != 0) {
-                fprintf(stderr, "[-] cannot save restore snapshot to %s\n", SNAP_DATA_PATH);
+                fprintf(stderr, "[-] cannot save restore snapshot to %s\n", snap_data());
                 return 1;
             }
-            fprintf(stderr, "[*] saved original bytes (%zu) to %s\n", plen, SNAP_DATA_PATH);
+            fprintf(stderr, "[*] saved original bytes (%zu) to %s\n", plen, snap_data());
         } else if (memcmp(cur, snap, plen) != 0) {
-            fprintf(stderr, "[-] target bytes match neither payload nor saved snapshot; reboot to reset page cache or remove %s\n", SNAP_DATA_PATH);
+            fprintf(stderr, "[-] target bytes match neither payload nor saved snapshot; reboot to reset page cache or remove %s\n", snap_data());
             return 1;
         }
         fprintf(stderr, "[*] writing embedded payload (%zu bytes) to %s @ %#lx\n", plen, g_target_path, g_target_off);
@@ -325,7 +339,7 @@ static int cmd_restore(void) {
     struct snap_meta meta;
     unsigned char snap[4096];
     if (load_snapshot(&meta, snap, sizeof(snap)) != 0) {
-        fprintf(stderr, "[-] no valid restore snapshot at %s; reboot to reset the page cache\n", SNAP_META_PATH);
+        fprintf(stderr, "[-] no valid restore snapshot at %s; reboot to reset the page cache\n", snap_meta());
         return 1;
     }
     const size_t plen = payload_len();
@@ -345,7 +359,7 @@ static int cmd_restore(void) {
     }
     if (memcmp(cur, g_payload_start, plen) != 0) {
         fprintf(stderr, "[-] %s @ %#llx does not contain the expected payload; refusing to overwrite (snapshot %s)\n",
-                meta.path, (unsigned long long)meta.off, SNAP_DATA_PATH);
+                meta.path, (unsigned long long)meta.off, snap_data());
         return 1;
     }
     /* 1) use the netd root shell to kill the payload's parent+child (both named
@@ -410,11 +424,11 @@ static int write_file(const char *path, const unsigned char *data, size_t len, m
 }
 
 static int stage1_prepare(void) {
-    mkdir(DW_STAGE_DIR, 0777);
+    mkdir(g_stage_dir, 0777);
     char path[256];
-    snprintf(path, sizeof(path), "%s/bootstrap", DW_STAGE_DIR);
+    snprintf(path, sizeof(path), "%s/bootstrap", g_stage_dir);
     if (write_file(path, g_bootstrap_start, (size_t)(g_bootstrap_end - g_bootstrap_start), 0755) != 0) return -1;
-    snprintf(path, sizeof(path), "%s/dwroot.conf", DW_STAGE_DIR);
+    snprintf(path, sizeof(path), "%s/dwroot.conf", g_stage_dir);
     char conf[512];
     char kmi[32] = "";
     {
@@ -442,20 +456,21 @@ static int stage1_prepare(void) {
         fprintf(stderr, "[!] cannot detect KMI from uname; leaving it empty (ksud will auto-detect)\n");
     if (write_file(path, (const unsigned char *)conf, strlen(conf), 0666) != 0) return -1;
     fprintf(stderr, "[+] stage files written to %s (bootstrap=%zu bytes)\n",
-            DW_STAGE_DIR, (size_t)(g_bootstrap_end - g_bootstrap_start));
+            g_stage_dir, (size_t)(g_bootstrap_end - g_bootstrap_start));
     return 0;
 }
 
 extern int exp_dw_main(int argc, char **argv);
 extern int exp_dw_check(void);
+extern int exp_dw_selftest(const char *path);
 
 /* stage 1: DWRoot chain in shell domain (uid 2000): crash_dump bridge
  * -> libc++ hook -> init tid=1 -> vendor_modprobe insmod dfroot.ko. */
 static int run_stage1(void) {
     if (stage1_prepare() != 0) { fprintf(stderr, "[-] stage1 file preparation failed\n"); return 1; }
     fprintf(stderr, "[*] running stage 1 (DWRoot chain)...\n");
-    char a0[] = "dwroot", a1[] = DW_STAGE_DIR;
-    char *av[3] = { a0, a1, NULL };
+    char a0[] = "dwroot";
+    char *av[3] = { a0, (char *)g_stage_dir, NULL };
     int rc = exp_dw_main(2, av);
     if (rc != 0) { fprintf(stderr, "[-] stage 1 returned %d\n", rc); return 1; }
     fprintf(stderr, "[+] stage 1 done. SELinux should be permissive now.\n");
@@ -511,8 +526,11 @@ static int restore_enforcing(void) {
  * iptables-restore by itself, so here it would just leave iptables patched
  * and the network toggled for nothing. */
 static int cmd_ksu(int argc, char **argv) {
-    if (argc > 2) g_ksu_package = argv[2];
-    if (argc > 3) g_ksu_lib = argv[3];
+    int ai = 2;
+    /* argv[2] beginning with '/' is the stage directory (app sandbox mode). */
+    if (argc > ai && argv[ai][0] == '/') g_stage_dir = argv[ai++];
+    if (argc > ai) g_ksu_package = argv[ai++];
+    if (argc > ai) g_ksu_lib = argv[ai++];
     char ksud[512];
     if (ksu_find_ksud(g_ksu_package, g_ksu_lib, ksud, sizeof(ksud)) != 0 &&
         !ksu_manager_installed(g_ksu_package)) {
@@ -587,6 +605,8 @@ static int cmd_full(int argc, char **argv) {
 
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "usage: %s check | ksu | setup | shell [cmd...] | restore | full\n", argv[0]); return 2; }
+    if (!strcmp(argv[1], "selftest"))
+        return exp_dw_selftest(argc > 2 ? argv[2] : "/data/local/tmp/dw-selftest");
     if (!strcmp(argv[1], "check")) return cmd_check();
     if (!strcmp(argv[1], "ksu")) return cmd_ksu(argc, argv);
     if (!strcmp(argv[1], "setup")) return cmd_setup();

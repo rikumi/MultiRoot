@@ -272,14 +272,28 @@ static int disable_modules(void)
 
 int main(void)
 {
-    static const char *const candidates[] = {
-        "/data/local/tmp/dwroot",
-        "/data/user_de/0/dw.root",
-    };
-    for (size_t i = 0; i < sizeof(candidates)/sizeof(candidates[0]); i++) {
-        char p[192];
-        snprintf(p, sizeof(p), "%s/dwroot.conf", candidates[i]);
-        if (access(p, F_OK) == 0) { g_stage = candidates[i]; break; }
+    /* The kernel executes us from <stage>/bootstrap, so our own path is the
+     * most reliable way to locate dwroot.conf - including an app sandbox. */
+    static char selfdir[256];
+    ssize_t n = readlink("/proc/self/exe", selfdir, sizeof(selfdir) - 1);
+    if (n > 0) {
+        selfdir[n] = '\0';
+        char *slash = strrchr(selfdir, '/');
+        if (slash) *slash = '\0';
+        char p[288];
+        snprintf(p, sizeof(p), "%s/dwroot.conf", selfdir);
+        if (access(p, F_OK) == 0) g_stage = selfdir;
+    }
+    if (!g_stage) {
+        static const char *const candidates[] = {
+            "/data/local/tmp/dwroot",
+            "/data/user_de/0/dw.root",
+        };
+        for (size_t i = 0; i < sizeof(candidates)/sizeof(candidates[0]); i++) {
+            char p[192];
+            snprintf(p, sizeof(p), "%s/dwroot.conf", candidates[i]);
+            if (access(p, F_OK) == 0) { g_stage = candidates[i]; break; }
+        }
     }
     touch("/dev/dfm1");
     blog("bootstrap: start");
