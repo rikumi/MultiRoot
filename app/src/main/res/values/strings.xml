@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <string name="app_name">DirtyWrap</string>
+    <string name="app_name">MultiRoot</string>
 
     <string name="action_load_ksu">Load KernelSU</string>
     <string name="action_loading_ksu">Loading KernelSU… %1$ds</string>
@@ -73,6 +73,16 @@
     <string name="toast_shizuku_not_installed">Shizuku is not installed</string>
     <string name="toast_shizuku_launch_failed">Failed to launch Shizuku</string>
     <string name="log_dirtywrap">Running DirtyWrap (CVE-2026-145930)…</string>
-    <string name="toast_exploit_unsupported">DirtyWrap does not support this device</string>
+    <string name="toast_exploit_unsupported">No exploit supports this device</string>
     <string name="action_reboot_retry">Reboot device to retry</string>
+
+    <string name="pref_exploit">Exploit</string>
+    <string name="exploit_auto">Auto</string>
+    <string name="exploit_timer">Timer</string>
+    <string name="exploit_dirtywrap">DirtyWrap</string>
+    <string name="exploit_unsupported">%1$s (unsupported)</string>
+    <string name="exploit_auto_unsupported">No exploit supports this device</string>
+    <string name="exploit_auto_unknown">Support is checked once the app is ready</string>
+    <string name="log_root_shell">Getting root shell…</string>
+    <string name="pref_mode_timer_required">Required: Timer needs the shell domain Shizuku provides</string>
 </resources>

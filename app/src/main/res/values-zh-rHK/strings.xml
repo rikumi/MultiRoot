@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <string name="app_name">DirtyWrap</string>
+    <string name="app_name">MultiRoot</string>
 
     <string name="action_load_ksu">載入 KernelSU</string>
     <string name="action_loading_ksu">正在載入 KernelSU… %1$ds</string>
@@ -73,6 +73,16 @@
     <string name="toast_shizuku_not_installed">未安裝 Shizuku</string>
     <string name="toast_shizuku_launch_failed">啟動 Shizuku 失敗</string>
     <string name="log_dirtywrap">正在執行 DirtyWrap（CVE-2026-145930）…</string>
-    <string name="toast_exploit_unsupported">DirtyWrap 不支援這個裝置</string>
+    <string name="toast_exploit_unsupported">沒有利用方式支援這個裝置</string>
     <string name="action_reboot_retry">重新啟動裝置以重試</string>
+
+    <string name="pref_exploit">利用方式</string>
+    <string name="exploit_auto">自動</string>
+    <string name="exploit_timer">Timer</string>
+    <string name="exploit_dirtywrap">DirtyWrap</string>
+    <string name="exploit_unsupported">%1$s（不支援）</string>
+    <string name="exploit_auto_unsupported">沒有支援此裝置的利用方式</string>
+    <string name="exploit_auto_unknown">應用程式就緒後檢測支援情況</string>
+    <string name="log_root_shell">正在取得 root shell…</string>
+    <string name="pref_mode_timer_required">必須使用：Timer 需要 Shizuku 提供的 shell 環境</string>
 </resources>

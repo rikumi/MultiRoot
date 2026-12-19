@@ -107,16 +107,16 @@ jobs:
           out="app/build/outputs/apk/release"
           mkdir -p dist
           if [[ "$SIGNED" == "true" ]]; then
-            cp "$out/app-release.apk" "dist/DirtyWrap-$VERSION_NAME.apk"
+            cp "$out/app-release.apk" "dist/MultiRoot-$VERSION_NAME.apk"
           else
-            cp "$out/app-release-unsigned.apk" "dist/DirtyWrap-$VERSION_NAME-unsigned.apk"
+            cp "$out/app-release-unsigned.apk" "dist/MultiRoot-$VERSION_NAME-unsigned.apk"
           fi
           echo "path=$(ls dist/*.apk)" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DirtyWrap-${{ steps.version.outputs.name }}
+          name: MultiRoot-${{ steps.version.outputs.name }}
           path: dist/*.apk
           if-no-files-found: error
 
@@ -132,7 +132,7 @@ jobs:
             gh release upload "$TAG" "$APK" --clobber
           else
             gh release create "$TAG" "$APK" \
-              --title "DirtyWrap $VERSION_NAME" \
+              --title "MultiRoot $VERSION_NAME" \
               --generate-notes \
               --latest
           fi

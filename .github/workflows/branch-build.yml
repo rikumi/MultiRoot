@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           branch="${GITHUB_REF_NAME//\//-}"
-          name="DirtyWrap-$VERSION_NAME-$branch-debug"
+          name="MultiRoot-$VERSION_NAME-$branch-debug"
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk "dist/$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
