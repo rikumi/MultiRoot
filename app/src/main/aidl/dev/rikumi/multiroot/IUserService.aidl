@@ -1,4 +1,4 @@
-package com.kpgc.timerroot;
+package dev.rikumi.multiroot;
 
 interface IUserService {
     void destroy() = 16777114;

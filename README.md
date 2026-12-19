@@ -156,10 +156,10 @@ This is a pair of kernel exploits. Read this before pressing anything.
 ## Layout
 
 ```
-app/src/main/kotlin/com/kpgc/timerroot/MainActivity.kt   UI and state
-app/src/main/kotlin/com/kpgc/timerroot/LocalBackend.kt   in-process backend
-app/src/main/java/com/kpgc/timerroot/UserService.java    shell-user backend
-app/src/main/aidl/com/kpgc/timerroot/IUserService.aidl  service interface
+app/src/main/kotlin/dev/rikumi/multiroot/MainActivity.kt   UI and state
+app/src/main/kotlin/dev/rikumi/multiroot/LocalBackend.kt   in-process backend
+app/src/main/java/dev/rikumi/multiroot/UserService.java    shell-user backend
+app/src/main/aidl/dev/rikumi/multiroot/IUserService.aidl  service interface
 app/src/main/jniLibs/arm64-v8a/                          timer + dirtywrap binaries
 app/src/main/assets/conf/                                per-kernel timer confs
 native/                                                 timer exploit source
@@ -168,8 +168,8 @@ conf/                                                   timer confs
 tools/                                                  conf calibration helpers
 ```
 
-The app still uses the package name `com.kpgc.timerroot`, so it installs over
-an existing TimerRoot / MultiRoot installation.
+The app uses the package name `dev.rikumi.multiroot`. This is a new
+package name, so it installs alongside any older TimerRoot / DirtyWrap build.
 
 ## Credits
 

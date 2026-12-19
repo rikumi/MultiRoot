@@ -1,4 +1,4 @@
-package com.kpgc.timerroot;
+package dev.rikumi.multiroot;
 
 import android.text.TextUtils;
 import android.util.Log;

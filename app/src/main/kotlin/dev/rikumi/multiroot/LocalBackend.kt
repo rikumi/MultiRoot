@@ -1,4 +1,4 @@
-package com.kpgc.timerroot
+package dev.rikumi.multiroot
 
 import android.content.Context
 import android.os.IBinder

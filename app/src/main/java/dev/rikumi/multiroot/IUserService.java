@@ -1,11 +1,12 @@
 /*
  * This file is auto-generated.  DO NOT MODIFY.
  */
-package com.kpgc.timerroot;
+
+package dev.rikumi.multiroot;
 public interface IUserService extends android.os.IInterface
 {
   /** Default implementation for IUserService. */
-  public static class Default implements com.kpgc.timerroot.IUserService
+  public static class Default implements dev.rikumi.multiroot.IUserService
   {
     @Override public void destroy() throws android.os.RemoteException
     {
@@ -67,7 +68,7 @@ public interface IUserService extends android.os.IInterface
     }
   }
   /** Local-side IPC implementation stub class. */
-  public static abstract class Stub extends android.os.Binder implements com.kpgc.timerroot.IUserService
+  public static abstract class Stub extends android.os.Binder implements dev.rikumi.multiroot.IUserService
   {
     /** Construct the stub and attach it to the interface. */
     @SuppressWarnings("this-escape")
@@ -76,19 +77,19 @@ public interface IUserService extends android.os.IInterface
       this.attachInterface(this, DESCRIPTOR);
     }
     /**
-     * Cast an IBinder object into an com.kpgc.timerroot.IUserService interface,
+     * Cast an IBinder object into an dev.rikumi.multiroot.IUserService interface,
      * generating a proxy if needed.
      */
-    public static com.kpgc.timerroot.IUserService asInterface(android.os.IBinder obj)
+    public static dev.rikumi.multiroot.IUserService asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
         return null;
       }
       android.os.IInterface iin = obj.queryLocalInterface(DESCRIPTOR);
-      if (((iin!=null)&&(iin instanceof com.kpgc.timerroot.IUserService))) {
-        return ((com.kpgc.timerroot.IUserService)iin);
+      if (((iin!=null)&&(iin instanceof dev.rikumi.multiroot.IUserService))) {
+        return ((dev.rikumi.multiroot.IUserService)iin);
       }
-      return new com.kpgc.timerroot.IUserService.Stub.Proxy(obj);
+      return new dev.rikumi.multiroot.IUserService.Stub.Proxy(obj);
     }
     @Override public android.os.IBinder asBinder()
     {
@@ -221,7 +222,7 @@ public interface IUserService extends android.os.IInterface
       }
       return true;
     }
-    private static class Proxy implements com.kpgc.timerroot.IUserService
+    private static class Proxy implements dev.rikumi.multiroot.IUserService
     {
       private android.os.IBinder mRemote;
       Proxy(android.os.IBinder remote)
@@ -491,7 +492,7 @@ public interface IUserService extends android.os.IInterface
     static final int TRANSACTION_dwAlive = (android.os.IBinder.FIRST_CALL_TRANSACTION + 13);
   }
   /** @hide */
-  public static final java.lang.String DESCRIPTOR = "com.kpgc.timerroot.IUserService";
+  public static final java.lang.String DESCRIPTOR = "dev.rikumi.multiroot.IUserService";
   public void destroy() throws android.os.RemoteException;
   public void exit() throws android.os.RemoteException;
   public java.lang.String install(java.lang.String apkPath) throws android.os.RemoteException;

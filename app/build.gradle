@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.kpgc.timerroot'
+    namespace 'dev.rikumi.multiroot'
     compileSdk 37
 
     defaultConfig {
-        applicationId 'com.kpgc.timerroot'
+        applicationId 'dev.rikumi.multiroot'
         minSdk 30
         targetSdk 36
         versionCode 35
