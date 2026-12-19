@@ -1,5 +1,6 @@
 # MultiRoot
-<img width="360" src="https://github.com/user-attachments/assets/22767c69-ab6d-4b14-b8ab-add3447c3ef2" />
+<img width="1216" height="2640" alt="1555" src="https://github.com/user-attachments/assets/fbf4ccf8-635d-4ad0-979c-6637766e603e" />
+
 
 Android front end for two kernel exploits. Either one ends with **KernelSU**
 late-loaded (`u:r:ksu:s0`). **DirtyWrap is preferred; Timer is the fallback**
